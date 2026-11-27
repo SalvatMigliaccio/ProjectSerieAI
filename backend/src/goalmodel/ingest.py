@@ -119,6 +119,34 @@ def _togli_bom(cartella: Path) -> int:
     return puliti
 
 
+def _scarica_con_urllib(mh: sd.MatchHistory) -> None:
+    """
+    Fa scaricare a soccerdata i CSV di football-data con `_scarica_csv`.
+
+    Dal 24 novembre 2026 football-data rifiuta il client TLS di soccerdata
+    (`tls_requests`): su `www.` risponde con un redirect circolare
+    (`TooManyRedirects`), sul dominio nudo con 503. Lo stesso file arriva
+    normalmente con `urllib`, `requests` e curl. Il sintomo era
+    `close_round` che non trovava nessun risultato della giornata pur con il
+    CSV gia' aggiornato sul sito, perche' il passo di rete non e' fatale e si
+    proseguiva con la copia vecchia.
+
+    Si sostituisce solo il download, sull'istanza e non sulla classe: il
+    parsing resta quello di soccerdata, e la cache viene scritta nello stesso
+    file di prima.
+    """
+    import io
+
+    def download(url: str, filepath: Path | None = None, var=None):
+        dati = _scarica_csv(url)
+        if filepath is not None:
+            filepath.parent.mkdir(parents=True, exist_ok=True)
+            filepath.write_bytes(dati)
+        return io.BytesIO(dati)
+
+    mh._download_and_save = download  # type: ignore[method-assign]
+
+
 def ingest_matches() -> pd.DataFrame:
     """
     Base del dataset: risultato finale e primo tempo, statistiche di partita
@@ -135,6 +163,7 @@ def ingest_matches() -> pd.DataFrame:
     solo come benchmark.
     """
     mh = sd.MatchHistory(leagues=LEAGUE, seasons=SEASONS)
+    _scarica_con_urllib(mh)
     _togli_bom(mh.data_dir)
     df = mh.read_games()
 
@@ -214,6 +243,20 @@ def _leggi_csv(src: str | Path) -> pd.DataFrame:
     if not src.startswith(("http://", "https://")):
         return pd.read_csv(src, encoding="latin-1")
 
+    import io
+    return pd.read_csv(io.BytesIO(_scarica_csv(src)), encoding="latin-1")
+
+
+def _scarica_csv(src: str) -> bytes:
+    """
+    I byte di un CSV da rete, dopo i controlli di `_leggi_csv`.
+
+    Separata dalla lettura perche' serve anche a `ingest_matches`, che i byte
+    li deve consegnare a soccerdata e non a `read_csv`.
+    """
+    if not src.startswith(("http://", "https://")):
+        raise ValueError(f"URL non http/https: {src}")
+
     import urllib.error
     import urllib.request
 
@@ -253,9 +296,7 @@ def _leggi_csv(src: str | Path) -> pd.DataFrame:
             f"il CSV piu' grosso atteso e' sotto il mezzo megabyte, quindi "
             f"non e' il file che stiamo chiedendo."
         )
-
-    import io
-    return pd.read_csv(io.BytesIO(dati), encoding="latin-1")
+    return dati
 
 
 def _parse_fixture_dates(df: pd.DataFrame) -> pd.Series:
