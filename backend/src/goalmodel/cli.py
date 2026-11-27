@@ -54,6 +54,8 @@ COMANDI: dict[str, tuple[str, str]] = {
                            "risultati appena giocati, senza toccare il registro"),
     "rounds":        ("goalmodel.prediction.rounds", "stato di ogni giornata"),
     "backtest":      ("goalmodel.prediction.backtest_log", "metriche reali dal registro"),
+    "giorno-partita": ("goalmodel.prediction.giorno_partita",
+                       "assenti aggiornati e M5 con le assenze, in parallelo"),
     "statistiche":   ("goalmodel.prediction.statistiche",
                       "tiri e angoli attesi per le partite in arrivo"),
     "report":        ("goalmodel.reporting.report", "rigenera il report HTML"),

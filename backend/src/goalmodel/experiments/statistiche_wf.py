@@ -20,8 +20,19 @@ meno spesso e' un'approssimazione PRUDENTE — il modello vede meno informazione
 della produzione, che riaddestra a ogni giornata — quindi se batte la baseline
 qui, la batte anche li'.
 
+VARIANTE `--assenti` (27 novembre 2026, regole scritte prima dei numeri)
+  * domanda: le assenze (blocco GIOCATORI) migliorano STAT1? Confronto
+    ANNIDATO STAT1+assenze - STAT1, sulle stesse righe-squadra;
+  * STAT1 base non si riaddestra: si rilegge `statistiche_wf.parquet`, che lo
+    stesso seme rende identico;
+  * per ogni statistica le assenze entrano nel modello di produzione solo se
+    l'intervallo della differenza annidata sta TUTTO sotto zero;
+  * avvertenza nota (CLAUDE.md, blocco B): le assenze sono NaN prima del
+    2021/22, e la separazione "so / non so" coincide col tempo.
+
 Uso:
     python -m goalmodel.experiments.statistiche_wf
+    python -m goalmodel.experiments.statistiche_wf --assenti
 """
 
 from __future__ import annotations
@@ -54,7 +65,7 @@ def dataset() -> pd.DataFrame:
     return df
 
 
-def walk_forward(df: pd.DataFrame) -> pd.DataFrame:
+def walk_forward(df: pd.DataFrame, con_assenti: bool = False) -> pd.DataFrame:
     played = df[df["FTHG"].notna()].copy()
     played["date"] = pd.to_datetime(played["date"])
     burn = played["season"].astype(str).isin(config.BURN_IN_SEASONS)
@@ -74,7 +85,7 @@ def walk_forward(df: pd.DataFrame) -> pd.DataFrame:
         train = righe_tutte[(righe_tutte["date"] < inizio) & ~righe_tutte["burn"]]
         if not (train["date"] < inizio).all():
             raise ValueError("training con date non precedenti al blocco")
-        modello = st.ModelloStatistiche(seed=0).fit(train)
+        modello = st.ModelloStatistiche(seed=0, con_assenti=con_assenti).fit(train)
         righe = st.righe_squadra(blocco)
         pred = modello.predict(righe)
         out = righe[st.KEYS + ["side", "date"]].copy()
@@ -115,9 +126,44 @@ def riassunto(res: pd.DataFrame) -> str:
             + "\n".join(righe) + "\n")
 
 
+def riassunto_assenti(base: pd.DataFrame, var: pd.DataFrame) -> str:
+    """Annidato: STAT1+assenze - STAT1 sulle stesse righe."""
+    chiavi = st.KEYS + ["side"]
+    m = base.merge(var[chiavi + [f"m_{n}" for n in st.TARGET]], on=chiavi,
+                   suffixes=("", "_ass"), validate="one_to_one")
+    cluster = (m["season"].astype(str) + "-" + m["matchday"].astype(str)).to_numpy()
+    righe = ["| statistica | devianza STAT1 | devianza +assenze | differenza | IC 95% | verdetto |",
+             "|---|---|---|---|---|---|"]
+    for nome in st.TARGET:
+        y = m[f"y_{nome}"].to_numpy(float)
+        d0 = st.poisson_deviance(y, m[f"m_{nome}"].to_numpy(float))
+        d1 = st.poisson_deviance(y, m[f"m_{nome}_ass"].to_numpy(float))
+        ok = ~(np.isnan(d0) | np.isnan(d1))
+        ci = cluster_bootstrap((d1 - d0)[ok], cluster[ok])
+        verdetto = "le assenze entrano" if ci["ic_alto"] < 0 else "le assenze restano fuori"
+        righe.append(f"| {nome} | {d0[ok].mean():.4f} | {d1[ok].mean():.4f} | "
+                     f"{(d1 - d0)[ok].mean():+.4f} | [{ci['ic_basso']:+.4f}, {ci['ic_alto']:+.4f}] | {verdetto} |")
+    return ("# Tiri e angoli: STAT1 con e senza assenze\n\n"
+            f"Confronto annidato sulle stesse {len(m)} righe-squadra (Serie A "
+            f"{', '.join(config.TEST_SEASONS)}), differenza = con assenze - senza "
+            "(negativa = le assenze aiutano), bootstrap a cluster sulla giornata.\n\n"
+            + "\n".join(righe) + "\n")
+
+
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__.splitlines()[1]).parse_args()
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    ap.add_argument("--assenti", action="store_true",
+                    help="variante con le assenze, confrontata con la run base gia' salvata")
+    args = ap.parse_args()
     proteggi_produzione()
+    if args.assenti:
+        base = pd.read_parquet(percorso("statistiche_wf.parquet"))
+        var = walk_forward(dataset(), con_assenti=True)
+        var.to_parquet(percorso("statistiche_wf_assenti.parquet"), index=False)
+        testo = riassunto_assenti(base, var)
+        percorso("riassunto_statistiche_assenti.md").write_text(testo, encoding="utf-8")
+        print(testo)
+        return
     res = walk_forward(dataset())
     res.to_parquet(percorso("statistiche_wf.parquet"), index=False)
     testo = riassunto(res)

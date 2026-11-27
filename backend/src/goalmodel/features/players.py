@@ -176,6 +176,25 @@ def carica_assenze() -> pd.DataFrame:
     return out
 
 
+def assenze_da_snapshot(snap: pd.DataFrame) -> pd.DataFrame:
+    """
+    Lo snapshot del turno (`ingest --stage missing_turno`) nella forma di
+    `carica_assenze`, per calcolare il blocco sulle partite FUTURE.
+
+    La riga a giocatore nullo — "partita interrogata, nessun assente" — resta,
+    perche' e' lei a marcare la partita come coperta (quota 0 e non NaN), ma
+    con `indisponibile=False`: altrimenti il motivo nullo, che non e' fra i
+    DUBBI, la conterebbe come un assente senza nome.
+    """
+    out = snap.copy()
+    out["league"] = "ITA-Serie A"
+    out["season"] = out["season"].astype(str)
+    ha_nome = out["player"].notna()
+    out["indisponibile"] = ha_nome & ~out["reason"].isin(DUBBI)
+    out["chiave_giocatore"] = normalizza_nome(out["player"].fillna(""))
+    return out
+
+
 def carica_giocatori() -> pd.DataFrame:
     """
     Minuti e produzione di ogni giocatore in ogni partita gia' giocata.

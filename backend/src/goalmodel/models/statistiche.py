@@ -59,6 +59,10 @@ VALIDATE: tuple[str, ...] = ("shots", "shots_on_target", "corners")
 # dell'avversario ("opp"). I nomi sono quelli di `form.py` e `corners.py`.
 FORMA = ("shots", "sot", "corners", "goals", "np_xg", "ppda", "deep", "xpts")
 
+# Le assenze (blocco GIOCATORI, `features/players.py`), per la variante
+# `con_assenti`. NaN prima del 2021/22: LightGBM li gestisce nativamente.
+ASSENZE = ("quota_minuti_assenti", "quota_ga_assente", "n_assenti")
+
 
 def righe_squadra(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -79,6 +83,9 @@ def righe_squadra(df: pd.DataFrame) -> pd.DataFrame:
                 own, opp = f"{lato}_{stat}_{verso}_ewm", f"{altro}_{stat}_{verso}_ewm"
                 out[f"own_{stat}_{verso}"] = df[own].values if own in df else np.nan
                 out[f"opp_{stat}_{verso}"] = df[opp].values if opp in df else np.nan
+        for a in ASSENZE:
+            out[f"own_{a}"] = df[f"{lato}_{a}"].values if f"{lato}_{a}" in df else np.nan
+            out[f"opp_{a}"] = df[f"{altro}_{a}"].values if f"{altro}_{a}" in df else np.nan
         out["mkt_own"] = df[f"mkt_lambda_{lato}"].values if f"mkt_lambda_{lato}" in df else np.nan
         out["mkt_opp"] = df[f"mkt_lambda_{altro}"].values if f"mkt_lambda_{altro}" in df else np.nan
         for nome, (col_h, col_a, _) in TARGET.items():
@@ -88,11 +95,13 @@ def righe_squadra(df: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(parti, ignore_index=True)
 
 
-def colonne_feature() -> list[str]:
+def colonne_feature(con_assenti: bool = False) -> list[str]:
     cols = ["is_home", "mkt_own", "mkt_opp"]
     for stat in FORMA:
         for verso in ("for", "against"):
             cols += [f"own_{stat}_{verso}", f"opp_{stat}_{verso}"]
+    if con_assenti:
+        cols += [f"{lato}_{a}" for a in ASSENZE for lato in ("own", "opp")]
     return cols
 
 
@@ -120,8 +129,9 @@ class ModelloStatistiche:
 
     name = MODEL_VERSION
 
-    def __init__(self, seed: int = 0, max_trees: int = 2000) -> None:
+    def __init__(self, seed: int = 0, max_trees: int = 2000, con_assenti: bool = False) -> None:
         self.seed = seed
+        self.con_assenti = con_assenti
         self.max_trees = max_trees
         self.modelli: dict[str, object] = {}
         self.alberi: dict[str, int] = {}
@@ -136,7 +146,7 @@ class ModelloStatistiche:
         from lightgbm import LGBMRegressor, early_stopping, log_evaluation
 
         righe = righe.sort_values("date", kind="stable")
-        x_all = righe[colonne_feature()]
+        x_all = righe[colonne_feature(self.con_assenti)]
         for nome in TARGET:
             y = righe[f"y_{nome}"].to_numpy(float)
             ok = ~np.isnan(y)
@@ -152,7 +162,7 @@ class ModelloStatistiche:
         return self
 
     def predict(self, righe: pd.DataFrame) -> pd.DataFrame:
-        x = righe[colonne_feature()]
+        x = righe[colonne_feature(self.con_assenti)]
         out = righe[KEYS + ["side"]].copy()
         for nome, modello in self.modelli.items():
             out[nome] = modello.predict(x)

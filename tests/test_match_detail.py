@@ -17,9 +17,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
-
 from backend.api import app, match_detail, store
+from fastapi.testclient import TestClient
 
 SEASON = "2026-27"
 

@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import fnmatch
 import logging
-import os
 from pathlib import Path
 
 import pandas as pd

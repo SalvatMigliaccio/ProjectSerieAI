@@ -48,6 +48,12 @@ if /i "%TASK%"=="predict_m5" (
     set "RECORD="
     set "INGEST="
 )
+REM  giorno_partita writes PARALLEL rows to the registry (M5 with absentees,
+REM  never M1) and is not one of the commands /api/status reports on: out of
+REM  last_run.json like M5, but it downloads, so INGEST stays set.
+if /i "%TASK%"=="giorno_partita" (
+    set "RECORD="
+)
 REM  aggiorna_risultati DOWNLOADS but does not touch the registry: it needs the
 REM  `ingest` extra like the production tasks, and stays out of last_run.json
 REM  like M5. That is why "needs ingestion" and "is recorded" are two flags.
