@@ -40,6 +40,31 @@ ROOT = Path(
     or (Path.cwd() if os.environ.get("VERCEL") else Path(__file__).resolve().parents[3])
 )
 
+def da_env(chiave: str, predefinito: str | None = None) -> str | None:
+    """
+    Una variabile dall'ambiente e, in mancanza, dal `.env` della radice.
+
+    PERCHE' IN UN POSTO SOLO. L'URL del database si leggeva gia' cosi', la
+    modalita' di storage no: con `GOALMODEL_STORAGE=doppio` nel `.env`, lo
+    scheduler e il worker scrivevano anche in Postgres e un `goalmodel
+    predict-round` lanciato a mano solo sul CSV. Il danno non si ripara dopo:
+    l'import nel registro si chiude alla prima riga `live`, quindi le righe
+    scritte solo su file non entrerebbero piu' nel database.
+
+    L'ambiente vince sempre: e' cosi' che i test (`conftest.py`) e una run
+    esplicita forzano un'altra modalita'.
+    """
+    valore = os.environ.get(chiave)
+    env = ROOT / ".env"
+    if not valore and env.exists():
+        with env.open(encoding="utf-8") as fh:
+            for riga in fh:
+                k, sep, resto = riga.strip().partition("=")
+                if sep and k.strip() == chiave:
+                    valore = resto.strip().strip('"').strip("'")
+    return valore or predefinito
+
+
 DATA = ROOT / "data"
 RAW = DATA / "raw"
 INTERIM = DATA / "interim"

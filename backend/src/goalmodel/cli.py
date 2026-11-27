@@ -54,6 +54,8 @@ COMANDI: dict[str, tuple[str, str]] = {
                            "risultati appena giocati, senza toccare il registro"),
     "rounds":        ("goalmodel.prediction.rounds", "stato di ogni giornata"),
     "backtest":      ("goalmodel.prediction.backtest_log", "metriche reali dal registro"),
+    "statistiche":   ("goalmodel.prediction.statistiche",
+                      "tiri e angoli attesi per le partite in arrivo"),
     "report":        ("goalmodel.reporting.report", "rigenera il report HTML"),
     "db":            ("goalmodel.archivio", "dati in Postgres: carica, verifica, stato"),
     "registro":      ("goalmodel.registro", "track record in Postgres: import, verifica"),

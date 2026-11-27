@@ -26,6 +26,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from backend.auth.deps import Viewer, may_see_upcoming, require_permission
 
 from . import (
+    match_detail as match_detail_mod,
+)
+from . import (
     ml as ml_mod,
 )
 from . import (
@@ -209,6 +212,43 @@ def get_round(season: str, matchday: int, user: Viewer = None) -> list[dict]:
                     f"{', '.join(map(str, known)) if known else 'none yet'}"),
         )
     return only_played(matches, user)
+
+
+# What a match page shows of the match itself when the viewer may not see it.
+# A WHITELIST, for the reason `SELECTION_LISTS` gives: a field added to `Match`
+# tomorrow stays out of the free tier by default instead of leaking into it.
+PUBLIC_MATCH_FIELDS = ("season", "matchday", "kickoff_utc", "match_date",
+                       "home_team", "away_team", "status", "valid")
+
+
+@public.get("/match/{season}/{matchday}/{home}/{away}",
+            response_model=schemas.MatchDetail,
+            summary="One match: form, absentees and the prediction unfolded")
+def get_match_detail(season: str, matchday: int, home: str, away: str,
+                     user: Viewer = None) -> dict:
+    """
+    PUBLIC, BUT NOT ALL OF IT. Form and absentees are facts and anyone may read
+    them; the probabilities and the score distribution follow the same line as
+    the round (`only_played`): for a match the viewer may not see, `match`
+    keeps only `PUBLIC_MATCH_FIELDS` and `prediction` is null.
+    """
+    _known_season(season)
+    matches = store.round_matches(season, matchday)
+    match = next((m for m in matches
+                  if m["home_team"] == home and m["away_team"] == away), None)
+    if match is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"no recorded prediction for {home}-{away} in round {matchday} "
+                   f"of season '{season}'",
+        )
+    visible = any(m is match for m in only_played(matches, user))
+    if not visible:
+        match = {k: match[k] for k in PUBLIC_MATCH_FIELDS if k in match}
+    try:
+        return match_detail_mod.match_detail(match, with_prediction=visible)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @public.get("/matches/{season}", response_model=list[schemas.Match],

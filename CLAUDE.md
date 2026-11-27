@@ -1355,6 +1355,28 @@ non si spezza. `close_round` archivia solo la linea principale; il parallelo si
 legge con `goalmodel backtest`, che separa per `model_version`. La promozione
 si decide sul confronto appaiato delle due versioni a fine stagione.
 
+### Tiri e angoli (STAT1) — modello secondario, 27 novembre 2026
+
+Per la pagina partita. **Non e' il track record e non tocca M1**: la previsione
+del progetto restano i gol. `models/statistiche.py`: tre LightGBM Poisson
+(tiri, tiri in porta, angoli) su righe-squadra, feature di forma (piu' gli
+angoli di `features/corners.py`, che NON entrano in BASE) e lambda del mercato.
+Misurato prima di mostrarlo (`experiments/statistiche_wf.py`, regole scritte
+prima): Serie A 2023/24-2025/26, training Big 5, blocchi MENSILI (prudente),
+contro la media fra produzione della squadra e concessione dell'avversario.
+
+| statistica | devianza modello - medie | IC 95% | MAE |
+|---|---|---|---|
+| tiri | -0.247 | [-0.311, -0.184] | 3.71 -> 3.43 |
+| tiri in porta | -0.112 | [-0.141, -0.084] | 1.73 -> 1.63 |
+| angoli | -0.139 | [-0.177, -0.102] | 2.15 -> 2.05 |
+
+Tutte e tre sotto zero con margine: `statistiche.VALIDATE` le contiene, e la
+pagina le mostra come previsione (dietro lo stesso paywall della previsione
+dei gol). Il miglioramento e' prevedibile: le medie ignorano il mercato, che
+sa chi attacchera'. `predict_round` le scrive dopo il registro, in un processo
+a parte, mai fatale; la prima previsione di una partita resta.
+
 ## Ipotesi PRE-REGISTRATE — congelate qui, da testare su dati che ancora non esistono
 
 **A cosa serve questa sezione.** Una specifica scelta dopo aver visto i dati

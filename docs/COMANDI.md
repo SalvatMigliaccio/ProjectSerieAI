@@ -90,6 +90,26 @@ il suo stato. Entrambi finiscono con due righe, `FATTO` e `IN SOSPESO`.
 `goalmodel predict-round` accetta anche `--no-open`, per non aprire il
 report nel browser. Entrambi accettano `--senza-m5`, che salta il passo M5.
 
+Dal 27 novembre 2026 `predict-round` scarica anche gli **assenti del turno**
+da WhoScored, per la pagina partita della dashboard: DOPO aver scritto il
+registro, in un processo a parte, mai fatale (serve Chrome, qualche minuto).
+`--senza-assenti` lo salta; `--skip-ingest` e `--dry-run` non lo lanciano.
+Le liste di domenica e lunedi' il venerdi' sono spesso ancora vuote: per
+aggiornarle basta rilanciare `goalmodel ingest --stage missing_turno`.
+
+Sempre dopo il registro, e sempre non fatale, `predict-round` lancia anche
+`goalmodel statistiche`: tiri, tiri in porta e angoli attesi (modello STAT1,
+`models/statistiche.py`) per le partite in arrivo con quote, in
+`processed/previsioni_statistiche`. La prima previsione di una partita resta,
+i rilanci non la sostituiscono. NON e' il track record. La pagina partita la
+mostra solo per le statistiche in `statistiche.VALIDATE`, cioe' quelle che
+hanno battuto le medie nel walk-forward:
+
+```bash
+goalmodel statistiche --dry-run                  # stampa senza scrivere
+python -m goalmodel.experiments.statistiche_wf   # la misura, ~40 min
+```
+
 **Un comando per fase aggiorna tutto quello che la dashboard mostra** (dal 27
 ottobre 2026): registro, report, marcatori e M5. Resta fuori solo il deploy
 (`vercel deploy --prod`, vedi `DEPLOY.md`): senza, il sito pubblico continua a
@@ -230,6 +250,7 @@ goalmodel ingest --stage schedule
 goalmodel ingest --stage fixtures     # quote del turno imminente
 goalmodel ingest --stage cups         # calendario Champions/Europa/Conference
 goalmodel ingest --stage missing      # infortunati WhoScored: LENTO, ~11s/partita, browser
+goalmodel ingest --stage missing_turno # assenti delle partite dei prossimi 8 giorni: snapshot per la pagina partita, riscritto a ogni lancio
 goalmodel ingest --stage player_stats # minuti e gol per giocatore: LENTO, ~13s/partita
 goalmodel normalize --build
 goalmodel features-form
@@ -976,11 +997,19 @@ Dove la pipeline legge e scrive lo decide `GOALMODEL_STORAGE`, con lo stesso
 | `doppio` | file e Postgres | file |
 | `postgres` | Postgres | Postgres |
 
+**Si imposta nel `.env` della radice** (`GOALMODEL_STORAGE=doppio`), come
+l'URL del database: dal 27 novembre 2026 `storage.modalita()` lo legge da li'
+quando l'ambiente non lo ha (`config.da_env`). Cosi' scheduler, worker e un
+comando lanciato a mano usano la stessa modalita'. Prima un run a mano
+ripiegava su `parquet` e scriveva solo il CSV, e quelle righe non entrano piu'
+in Postgres dopo la prima previsione `live` (vedi sotto). L'ambiente vince
+sempre, per forzare una run diversa:
+
 ```powershell
-$env:GOALMODEL_STORAGE = "doppio"; goalmodel predict-round     # PowerShell
+$env:GOALMODEL_STORAGE = "parquet"; goalmodel predict-round    # PowerShell
 ```
 ```bash
-GOALMODEL_STORAGE=doppio goalmodel predict-round                # Linux
+GOALMODEL_STORAGE=parquet goalmodel predict-round               # Linux
 ```
 
 In `doppio` un Postgres irraggiungibile non ferma niente: il file e' gia'
@@ -1018,7 +1047,8 @@ entrano con `origine = 'import'` solo finche' non esiste una previsione
 `live`. Ordine del passaggio:
 
 1. `goalmodel registro --importa` contro il database di produzione
-   (`AI_NAPLES_DATABASE_URL` di Neon), finche' esce con `verifica: ... coincidono`;
+   (`AI_NAPLES_DATABASE_URL` di Neon), finche' esce con `verifica: ... coincidono`
+   (FATTO il 27 novembre 2026, fino alla giornata 13 della 2026/27 compresa);
 2. una o due giornate in `doppio`, con `goalmodel registro --verifica` dopo
    ognuna;
 3. `GOALMODEL_STORAGE=postgres` sulla macchina della pipeline **e** su Vercel.

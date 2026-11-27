@@ -3871,3 +3871,53 @@ p.adm-card { margin-top: var(--s5); }
   font-weight: 700; line-height: 1.2; letter-spacing: -0.01em;
 }
 .signature--chiusura em::after { left: 15%; right: 15%; bottom: -6px; height: 3px; }
+
+/* --- link della griglia alla pagina partita ------------------------------
+   Un nome di squadra non sembra cliccabile: la riga si accende al passaggio
+   e a destra c'e' sempre la stessa freccia `›` delle giornate, che diventa
+   verde. Il link prende le tre colonne della cella (subgrid). */
+.grid tbody tr:has(.match-cell__link) { cursor: pointer; }
+.grid tbody tr:has(.match-cell__link:hover) td,
+.grid tbody tr:has(.match-cell__link:focus-visible) td { background: rgba(255, 255, 255, 0.03); }
+.match-cell { position: relative; padding-right: 1.75rem; }
+.match-cell__link {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid;
+  align-items: center; gap: var(--s2); color: inherit; text-decoration: none; min-height: 2rem;
+}
+.match-cell__link::after {
+  content: "\203A"; position: absolute; right: 0.5rem; top: 50%; transform: translateY(-55%);
+  font-size: 1.25rem; line-height: 1; color: var(--faint);
+  transition: color 160ms ease;
+}
+.match-cell__link:hover::after, .match-cell__link:focus-visible::after { color: var(--mint); }
+.match-cell__link:hover .match-cell__home, .match-cell__link:hover .match-cell__away { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+
+/* --- pagina partita: solo cio' che le altre schermate non hanno gia' ----- */
+.pp { display: grid; gap: var(--s6); margin-top: var(--s5); }
+.screen-header__back { display: inline-grid; place-items: center; width: 34px; height: 38px; font-size: 1.4rem; text-decoration: none; }
+.pp-due { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--s5); align-items: start; }
+.pp-table { width: 100%; border-collapse: collapse; }
+.pp-track { max-width: 140px; }
+.pp-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--s4); }
+.pp-kpi__item { display: grid; gap: 4px; align-content: start; }
+.pp-kpi__value { font-family: var(--display); font-weight: 700; font-size: 1.5rem; }
+.pp-filters { margin-top: 0; }
+/* Gol totali: istogramma. Stessa intestazione delle tabelle accanto, barre
+   piene nel verde dell'accento, la piu' probabile piena e le altre in tono
+   minore. Nessun gradiente: e' un dato, non una decorazione. */
+.pp-gol { display: grid; grid-template-rows: auto 1fr; }
+.pp-gol__title {
+  padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line-strong);
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint);
+}
+.pp-bars { display: flex; align-items: stretch; gap: var(--s3); height: 13rem; padding: var(--s4) var(--s4) 0; }
+.pp-bar { flex: 1; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: var(--s2); }
+.pp-bar__v { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pp-bar__track { width: 100%; max-width: 2.75rem; display: flex; align-items: flex-end; }
+.pp-bar__track i { display: block; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--mint); opacity: 0.45; }
+.pp-bar.is-moda .pp-bar__track i { opacity: 1; }
+.pp-bar.is-moda .pp-bar__v { color: var(--fg); font-weight: 600; }
+.pp-bar__k { font-size: 0.8125rem; font-weight: 600; color: var(--muted); padding-bottom: var(--s1); }
+.pp-fuori { color: var(--ko); }
+.pp-dubbio { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .match-cell__link::after { transition: none; } }

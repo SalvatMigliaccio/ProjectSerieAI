@@ -94,14 +94,7 @@ def url() -> str:
     esportarla. `goalmodel` non importa `backend`, quindi il `.env` si legge
     qui, in poche righe, invece che con pydantic-settings.
     """
-    valore = os.environ.get(VARIABILE_URL)
-    env = config.ROOT / ".env"
-    if not valore and env.exists():
-        with env.open(encoding="utf-8") as fh:
-            for riga in fh:
-                chiave, sep, resto = riga.strip().partition("=")
-                if sep and chiave.strip() == VARIABILE_URL:
-                    valore = resto.strip().strip('"').strip("'")
+    valore = config.da_env(VARIABILE_URL)
     if not valore:
         raise RuntimeError(
             f"{VARIABILE_URL} non impostata: serve per leggere e scrivere i dati "

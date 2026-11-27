@@ -466,3 +466,88 @@ export interface MLTrackRecord {
     rps_ai: number;
   }[];
 }
+
+// --- La pagina partita (`GET /api/match/{season}/{matchday}/{home}/{away}`) ---
+
+export interface FormMatch {
+  date: string | null;
+  opponent: string;
+  /** H o A, dal punto di vista della squadra. */
+  venue: string;
+  goals_for: number;
+  goals_against: number;
+  /** W, D o L. */
+  outcome: string;
+}
+
+/** Medie sulla finestra. Null quando la fonte non ha il dato. */
+export interface FormAverages {
+  goals_for: number | null;
+  goals_against: number | null;
+  xg_for: number | null;
+  xg_against: number | null;
+  shots_for: number | null;
+  shots_against: number | null;
+  shots_on_target_for: number | null;
+  shots_on_target_against: number | null;
+  corners_for: number | null;
+  corners_against: number | null;
+  /** Passaggi avversari per azione difensiva: piu' basso = pressing piu' alto. */
+  ppda: number | null;
+}
+
+export interface FormWindow {
+  matches: FormMatch[];
+  n: number;
+  points: number;
+  averages: FormAverages;
+  data_through: string | null;
+}
+
+export interface TeamForm {
+  team: string;
+  overall: FormWindow;
+  at_venue: FormWindow;
+}
+
+export interface Absentee {
+  player: string;
+  reason: string | null;
+  reason_label: string | null;
+  doubtful: boolean;
+}
+
+export interface Absentees {
+  /** False se lo snapshot non copre la partita: NON vuol dire "nessun assente". */
+  available: boolean;
+  downloaded_at: string | null;
+  home: Absentee[];
+  away: Absentee[];
+}
+
+export interface Distribution {
+  scores: { home: number; away: number; p: number }[];
+  total_goals: { goals: string; p: number }[];
+  rho: number;
+}
+
+/** Tiri, tiri in porta o angoli di una partita: previsione del modello o media. */
+export interface TeamStat {
+  /** shots | shots_on_target | corners */
+  stat: string;
+  home: number | null;
+  away: number | null;
+  /** "model": valore atteso dal modello secondario; "average": media ultime 5. */
+  source: "model" | "average";
+}
+
+export interface MatchDetail {
+  /** Senza abbonamento, per una partita non giocata: solo i campi pubblici. */
+  match: Match;
+  team_stats: TeamStat[];
+  form_home: TeamForm;
+  form_away: TeamForm;
+  absentees: Absentees;
+  prediction: Distribution | null;
+  context_note: string;
+}

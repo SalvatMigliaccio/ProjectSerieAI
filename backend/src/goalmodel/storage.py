@@ -71,7 +71,8 @@ def vieta_scritture(motivo: str) -> None:
 
 
 def modalita() -> str:
-    valore = os.environ.get(VARIABILE, PREDEFINITA).strip().lower()
+    # Ambiente, poi `.env`: la stessa modalita' per scheduler, worker e run a mano.
+    valore = (config.da_env(VARIABILE) or PREDEFINITA).strip().lower()
     if valore not in MODALITA:
         raise ValueError(f"{VARIABILE}={valore!r} non valida. Ammesse: {MODALITA}")
     return valore

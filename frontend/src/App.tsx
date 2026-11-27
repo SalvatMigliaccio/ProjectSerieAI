@@ -15,6 +15,7 @@ import {
 import { Amministrazione } from "./pages/dashboard/Amministrazione";
 import { Giornata } from "./pages/dashboard/Giornata";
 import { Modello } from "./pages/dashboard/Modello";
+import { Partita } from "./pages/dashboard/Partita";
 import { Pronostici } from "./pages/dashboard/Pronostici";
 import { DashboardShell } from "./pages/dashboard/Shell";
 import { Squadra } from "./pages/dashboard/Squadra";
@@ -131,6 +132,7 @@ export function App() {
           >
             <Route index element={<Giornata />} />
             <Route path="pronostici" element={<Pronostici />} />
+            <Route path="partita/:giornata/:casa/:fuori" element={<Partita />} />
             <Route path="squadra" element={<Squadra />} />
             <Route path="stagione" element={<Stagione />} />
             <Route path="modello" element={<Modello />} />

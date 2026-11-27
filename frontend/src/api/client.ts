@@ -15,6 +15,7 @@ import type {
   Health,
   MarketHits,
   Match,
+  MatchDetail,
   MLMatch,
   MLRound,
   MLTrackRecord,
@@ -304,6 +305,11 @@ export const api = {
   rounds: (code = season()) => get<Round[]>(`/api/rounds/${code}`),
   roundMatches: (matchday: number, code = season()) =>
     getOrNull<Match[]>(`/api/rounds/${code}/${matchday}`),
+  /** Una partita: forma, assenti e previsione espansa. Null se non e' in registro. */
+  matchDetail: (matchday: number, home: string, away: string, code = season()) =>
+    getOrNull<MatchDetail>(
+      `/api/match/${code}/${matchday}/${encodeURIComponent(home)}/${encodeURIComponent(away)}`,
+    ),
   trackRecord: (code = season()) => get<TrackRecord>(`/api/track-record/${code}`),
   standings: (code = season()) => get<Standings>(`/api/standings/${code}`),
   /** Marcatori e assistman: fatti, non previsioni. */

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import type { Match, Selection } from "../api/types";
 import { odds as fmtOdds, prob, score } from "../lib/format";
 
@@ -170,9 +172,18 @@ function Row({
       <td>
         <div className="match-cell">
           {fav && <span className="visually-hidden">La tua squadra: </span>}
-          <span className="match-cell__home">{match.home_team}</span>
-          <span className="match-cell__time">{ora(match)}</span>
-          <span className="match-cell__away">{match.away_team}</span>
+          {/* Tutta la coppia e' un link alla pagina della partita: forma,
+              assenti e risultati esatti stanno li', non in una colonna in piu'. */}
+          <Link
+            className="match-cell__link"
+            to={`/dashboard/partita/${match.matchday}/${encodeURIComponent(match.home_team)}/${
+              encodeURIComponent(match.away_team)}`}
+            title="Forma, assenti e risultati esatti"
+          >
+            <span className="match-cell__home">{match.home_team}</span>
+            <span className="match-cell__time">{ora(match)}</span>
+            <span className="match-cell__away">{match.away_team}</span>
+          </Link>
           {selection && !visibile && (
             <span className={`match-cell__flag${persa ? " match-cell__flag--persa" : ""}`}>
               ▸ {selection.market_label} · {fmtOdds(selection.fair_odds)}
@@ -343,6 +354,8 @@ export function MatchesGrid({
       ))}
 
       <p className="small faint" style={{ marginTop: "var(--s4)" }}>
+        Clicca una partita (la freccia <strong>›</strong> a destra dei nomi) per
+        risultati esatti, tiri e angoli, forma e assenti.{" "}
         {soglia !== undefined && (
           <>
             Le celle accese sono le selezioni con quota sopra{" "}

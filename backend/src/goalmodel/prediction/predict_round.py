@@ -179,7 +179,7 @@ def stampa_scoperte(esito: predict_mod.Esito) -> None:
 
 def run(matchday: int | None = None, dry_run: bool = False,
         skip_ingest: bool = False, verbose: bool = False,
-        apri: bool = True, m5: bool = True) -> int:
+        apri: bool = True, m5: bool = True, assenti: bool = True) -> int:
     """Porta una giornata da aperta a predetta. Restituisce il codice di uscita."""
     rounds.silenzia(verbose)
     adesso = pd.Timestamp.now(tz="UTC")
@@ -253,6 +253,20 @@ def run(matchday: int | None = None, dry_run: bool = False,
     # principale. Legge il dataset appena ricostruito qui sopra, ed e' per
     # questo che sta in coda a questo comando e non in uno suo. Non in dry-run:
     # scriverebbe `experiments/output/previsioni_m5_*.csv`.
+    # Gli assenti per la scheda partita: dopo il registro, mai fatali, e non
+    # con --skip-ingest, che promette di non toccare la rete. Vedi
+    # `rounds.lancia_assenti` per perche' non stanno fra gli stage iniziali.
+    if assenti and not dry_run and not skip_ingest:
+        codice = rounds.lancia_assenti()
+        paralleli.append("assenti del turno: aggiornati" if codice == 0
+                         else f"assenti del turno: NON aggiornati (uscita {codice})")
+
+    # Tiri e angoli: modello secondario, stessa regola degli assenti.
+    if not dry_run:
+        codice = rounds.lancia_statistiche()
+        paralleli.append("tiri e angoli: previsti" if codice == 0
+                         else f"tiri e angoli: NON previsti (uscita {codice})")
+
     if m5 and not dry_run:
         codice = rounds.lancia_m5(["--matchday", str(matchday)])
         paralleli.append("M5 GBM: salvato in experiments/output" if codice == 0
@@ -326,13 +340,16 @@ def main() -> None:
                     help="mostra tutti i log dei moduli chiamati")
     ap.add_argument("--senza-m5", action="store_true",
                     help="non lanciare il GBM (M5) dopo la previsione: e' il passo lento")
+    ap.add_argument("--senza-assenti", action="store_true",
+                    help="non scaricare gli assenti del turno da WhoScored (serve Chrome)")
     args = ap.parse_args()
 
     pd.set_option("display.width", 220)
     pd.set_option("display.max_columns", 40)
     sys.exit(run(matchday=args.matchday, dry_run=args.dry_run,
                  skip_ingest=args.skip_ingest, verbose=args.verbose,
-                 apri=not args.no_open, m5=not args.senza_m5))
+                 apri=not args.no_open, m5=not args.senza_m5,
+                 assenti=not args.senza_assenti))
 
 
 if __name__ == "__main__":

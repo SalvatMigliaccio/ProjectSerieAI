@@ -913,6 +913,98 @@ def ingest_missing(seasons: list[str] | None = None) -> pd.DataFrame:
     return out
 
 
+# Le colonne dello snapshot degli assenti del turno: quelle che la scheda
+# partita legge (`backend/api/match_detail.py`). Fissate qui perche' un frame
+# vuoto — turno senza assenti — deve avere comunque la stessa forma.
+#
+# `has_preview` e' di WhoScored, salvato per una domanda ancora aperta: il
+# 27/11/2026 le partite di sabato avevano assenti e quasi tutte quelle di
+# domenica e lunedi' zero, il che somiglia piu' a "anteprima non ancora
+# pubblicata" che a "rose al completo". Se `has_preview` distingue i due casi,
+# la scheda potra' dirlo; finche' non e' verificato, la pagina scrive "nessun
+# assente segnalato finora" e non "nessun assente".
+COLONNE_ASSENTI_TURNO = ["league", "season", "home_team", "away_team", "date",
+                         "game_id", "has_preview", "team", "player", "reason",
+                         "downloaded_at"]
+
+
+def ingest_missing_turno(giorni: int = 8) -> pd.DataFrame:
+    """
+    Gli assenti delle partite dei prossimi `giorni` giorni, per la scheda partita.
+
+    UNO SNAPSHOT, NON UN ARCHIVIO, e per questo un dato separato da
+    `whoscored_missing`. La lista di una partita futura cambia fino al fischio:
+    `ingest_missing` segna ogni partita interrogata come vista e non la
+    riscarica piu', quindi scriverci il turno in arrivo congelerebbe la lista
+    del venerdi' nello storico del blocco B, che e' fatto delle liste finali.
+    Qui il file si riscrive per intero a ogni lancio, con `downloaded_at`, come
+    lo snapshot delle quote.
+
+    SOLO LA LEGA DI PRODUZIONE e `no_cache`: senza, soccerdata riprende le
+    pagine dalla cache e la lista resta quella della prima volta; con tutti i
+    Big 5 il solo calendario costava dieci minuti (misurato il 27/11/2026).
+
+    E' CONTESTO, NON UNA FEATURE: M1 non lo usa.
+
+    OGNI PARTITA INTERROGATA HA ALMENO UNA RIGA, con `player` nullo se
+    WhoScored non elenca assenti. Senza, "nessun assente" e "partita non
+    scaricata" sarebbero la stessa assenza di righe, e la scheda direbbe
+    "rosa al completo" per una partita che nessuno ha guardato.
+    """
+    from .normalize import apply_name_map, load_name_map
+
+    applica_locale_whoscored()
+    adesso = pd.Timestamp.now(tz="UTC")
+    stagione = season_from_date(adesso)
+    leghe = config.LEAGUES_PRODUZIONE
+
+    ws = sd.WhoScored(leagues=leghe, seasons=[stagione], headless=True, no_cache=True)
+    sched = ws.read_schedule().reset_index()
+    sched["date"] = pd.to_datetime(sched["date"], utc=True, errors="coerce")
+    turno = sched[(sched["date"] > adesso)
+                  & (sched["date"] <= adesso + pd.Timedelta(days=giorni))].copy()
+    if turno.empty:
+        log.info("nessuna partita nei prossimi %d giorni: snapshot assenti vuoto", giorni)
+        vuoto = pd.DataFrame(columns=COLONNE_ASSENTI_TURNO)
+        storage.scrivi("raw", "whoscored_missing_turno", vuoto)
+        return vuoto
+
+    ids = turno["game_id"].dropna().astype(int).tolist()
+    miss = ws.read_missing_players(match_id=ids).reset_index()
+
+    mappa = load_name_map()
+    turno = apply_name_map(turno, mappa)
+    if "has_preview" not in turno:
+        turno["has_preview"] = pd.NA
+    partite = turno[["league", "season", "home_team", "away_team", "date", "game_id",
+                     "has_preview"]].copy()
+    partite["game_id"] = partite["game_id"].astype(int)
+    if miss.empty:
+        miss = pd.DataFrame(columns=["game_id", "team", "player", "reason"])
+    miss["team"] = miss["team"].replace(mappa)
+    miss["game_id"] = miss["game_id"].astype(int)
+
+    out = partite.merge(miss[["game_id", "team", "player", "reason"]],
+                        on="game_id", how="left")
+    out["season"] = out["season"].astype(str)
+    out["downloaded_at"] = adesso
+    out = out[COLONNE_ASSENTI_TURNO]
+
+    # Una squadra dell'assente che non e' nessuna delle due della partita e'
+    # un nome non mappato: la riga finirebbe sotto una squadra che nessuno
+    # cerca, e l'assente sparirebbe dalla scheda in silenzio.
+    con_assente = out.dropna(subset=["player"])
+    estranee = con_assente[(con_assente["team"] != con_assente["home_team"])
+                           & (con_assente["team"] != con_assente["away_team"])]
+    if not estranee.empty:
+        log.warning("assenti con squadra non riconosciuta, aggiungi a %s: %s",
+                    config.TEAM_NAME_MAP.name, sorted(estranee["team"].unique()))
+
+    storage.scrivi("raw", "whoscored_missing_turno", out)
+    log.info("assenti del turno: %d partite, %d assenti", len(partite), len(con_assente))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Stage 5 - Rating Elo (ClubElo)
 # ---------------------------------------------------------------------------
@@ -1018,6 +1110,7 @@ HOST_DI_STAGE: dict[str, str] = {
     "lineups": "fbref",
     "player_stats": "fbref",
     "missing": "whoscored",
+    "missing_turno": "whoscored",
     "elo": "clubelo",
 }
 
@@ -1139,6 +1232,7 @@ STAGES = {
     "lineups": ingest_lineups,
     "player_stats": ingest_player_stats,
     "missing": ingest_missing,
+    "missing_turno": ingest_missing_turno,
     "elo": ingest_elo,
 }
 
@@ -1155,7 +1249,7 @@ STAGES = {
 # che non nomina lo stage, non nomina ORDER e manda a cercare nel posto
 # sbagliato. Il controllo qui sotto rende impossibile ripetere la dimenticanza.
 ORDER = ["matches", "understat", "shots", "fixtures", "schedule", "cups",
-         "elo", "team_stats", "lineups", "player_stats", "missing"]
+         "elo", "team_stats", "lineups", "player_stats", "missing", "missing_turno"]
 
 if set(ORDER) != set(STAGES):
     raise ValueError(

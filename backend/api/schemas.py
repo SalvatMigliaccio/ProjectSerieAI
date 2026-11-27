@@ -99,6 +99,111 @@ class Match(Base):
 
 
 # ---------------------------------------------------------------------------
+# The match page (`match_detail.py`)
+# ---------------------------------------------------------------------------
+
+class FormMatch(Base):
+    date: str | None = None
+    opponent: str
+    venue: str = Field(description="H or A, from the team's point of view")
+    goals_for: int
+    goals_against: int
+    outcome: str = Field(description="W, D or L")
+
+
+class FormAverages(Base):
+    """Means over the window. Null when the source has no figure for it."""
+
+    goals_for: float | None = None
+    goals_against: float | None = None
+    xg_for: float | None = None
+    xg_against: float | None = None
+    shots_for: float | None = None
+    shots_against: float | None = None
+    shots_on_target_for: float | None = None
+    shots_on_target_against: float | None = None
+    corners_for: float | None = None
+    corners_against: float | None = None
+    ppda: float | None = Field(
+        None, description="Opponent passes per defensive action: lower = more pressing")
+
+
+class FormWindow(Base):
+    matches: list[FormMatch]
+    n: int = Field(description="Matches in the window, at most 5")
+    points: int
+    averages: FormAverages
+    data_through: str | None = Field(
+        None, description="Date of the latest match the figures include")
+
+
+class TeamForm(Base):
+    team: str
+    overall: FormWindow = Field(description="Last league matches, across seasons")
+    at_venue: FormWindow = Field(
+        description="Last matches at home for the home side, away for the away side")
+
+
+class Absentee(Base):
+    player: str
+    reason: str | None = Field(None, description="WhoScored's own code, e.g. injured")
+    reason_label: str | None = Field(None, description="Italian label for the page")
+    doubtful: bool
+
+
+class Absentees(Base):
+    available: bool = Field(
+        description="False when the snapshot does not cover the match. Not the "
+                    "same as empty lists, which mean nobody is listed")
+    downloaded_at: str | None = None
+    home: list[Absentee]
+    away: list[Absentee]
+
+
+class ScoreProb(Base):
+    home: int
+    away: int
+    p: float
+
+
+class TotalGoalsProb(Base):
+    goals: str = Field(description="'0'..'5', then '6+'")
+    p: float
+
+
+class Distribution(Base):
+    """The prediction unfolded: the same score matrix every market comes from."""
+
+    scores: list[ScoreProb]
+    total_goals: list[TotalGoalsProb]
+    rho: float
+
+
+class TeamStat(Base):
+    stat: str = Field(description="shots | shots_on_target | corners")
+    home: float | None = None
+    away: float | None = None
+    source: str = Field(
+        description="model: STAT1 expected value (only for statistics that beat "
+                    "the averages in walk-forward); average: last-5 mean, a fact")
+
+
+class MatchDetail(Base):
+    """
+    One match with its context. `prediction` is null, and the probabilities in
+    `match` too, when the viewer may not see a match that has not been played.
+    """
+
+    match: Match
+    team_stats: list[TeamStat]
+    form_home: TeamForm
+    form_away: TeamForm
+    absentees: Absentees
+    prediction: Distribution | None = None
+    context_note: str
+
+
+# ---------------------------------------------------------------------------
 # Rounds
 # ---------------------------------------------------------------------------
 

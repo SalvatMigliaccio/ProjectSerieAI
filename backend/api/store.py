@@ -106,6 +106,8 @@ class Sources:
     understat_schedule: Path
     ml_predictions: Path        # experiments/output: M5, for `ml.py`
     understat_shots: Path       # shots with scorer and assist, for `players.py`
+    missing_round: Path         # WhoScored absentees of the coming round, `match_detail.py`
+    stat_predictions: Path      # shots/corners model (STAT1), `match_detail.py`
 
     @classmethod
     def at(cls, track_record: Path, data: Path) -> Sources:
@@ -122,6 +124,8 @@ class Sources:
             # has no M5 to show, and the route answers 404.
             ml_predictions=data.parent / "experiments" / "output",
             understat_shots=data / "raw" / "understat_shots.parquet",
+            missing_round=data / "raw" / "whoscored_missing_turno.parquet",
+            stat_predictions=data / "processed" / "previsioni_statistiche.parquet",
         )
 
 
@@ -205,6 +209,28 @@ def read_shots(columns: list[str], src: Sources | None = None) -> pd.DataFrame |
     if not _data_exists(src.understat_shots):
         return None
     return _read_data(src.understat_shots, columns)
+
+
+def read_stat_predictions(src: Sources | None = None) -> pd.DataFrame | None:
+    """Shots and corners expected by STAT1 (`goalmodel statistiche`). `None` if never run."""
+    src = src or default_sources()
+    if not _data_exists(src.stat_predictions):
+        return None
+    return _read_data(src.stat_predictions)
+
+
+def read_missing_round(src: Sources | None = None) -> pd.DataFrame | None:
+    """
+    The absentees snapshot of the coming round (`ingest --stage missing_turno`).
+
+    `None` when the stage never ran: the match page then says "not available",
+    which is different from "nobody missing" — that one is a row with a null
+    player, written by the stage for every match it looked at.
+    """
+    src = src or default_sources()
+    if not _data_exists(src.missing_round):
+        return None
+    return _read_data(src.missing_round)
 
 
 # ---------------------------------------------------------------------------

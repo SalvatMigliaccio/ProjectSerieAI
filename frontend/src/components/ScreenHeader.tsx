@@ -9,22 +9,33 @@
  */
 
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 export function ScreenHeader({
   title,
   badge,
   subtitle,
   aside,
+  back,
 }: {
   title: ReactNode;
   badge?: ReactNode;
   subtitle?: ReactNode;
   aside?: ReactNode;
+  /** Freccia per tornare indietro, a sinistra del titolo. Stesso stile delle
+   *  frecce che scorrono le giornate. */
+  back?: { to: string; label: string };
 }) {
   return (
     <section className="dash-banner screen-header">
       <div className="dash-banner__title">
         <div className="dash-banner__row">
+          {back && (
+            <Link to={back.to} className="round-strip__arrow screen-header__back"
+                  aria-label={back.label} title={back.label}>
+              ‹
+            </Link>
+          )}
           <h1>{title}</h1>
           {badge}
         </div>

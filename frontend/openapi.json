@@ -140,6 +140,73 @@
         }
       }
     },
+    "/api/match/{season}/{matchday}/{home}/{away}": {
+      "get": {
+        "summary": "One match: form, absentees and the prediction unfolded",
+        "description": "PUBLIC, BUT NOT ALL OF IT. Form and absentees are facts and anyone may read\nthem; the probabilities and the score distribution follow the same line as\nthe round (`only_played`): for a match the viewer may not see, `match`\nkeeps only `PUBLIC_MATCH_FIELDS` and `prediction` is null.",
+        "operationId": "get_match_detail_api_match__season___matchday___home___away__get",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Season"
+            }
+          },
+          {
+            "name": "matchday",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Matchday"
+            }
+          },
+          {
+            "name": "home",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Home"
+            }
+          },
+          {
+            "name": "away",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Away"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/matches/{season}": {
       "get": {
         "summary": "All matches of a season, filterable",
@@ -2921,6 +2988,89 @@
   },
   "components": {
     "schemas": {
+      "Absentee": {
+        "properties": {
+          "player": {
+            "type": "string",
+            "title": "Player"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "WhoScored's own code, e.g. injured"
+          },
+          "reason_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Label",
+            "description": "Italian label for the page"
+          },
+          "doubtful": {
+            "type": "boolean",
+            "title": "Doubtful"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "doubtful"
+        ],
+        "title": "Absentee"
+      },
+      "Absentees": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False when the snapshot does not cover the match. Not the same as empty lists, which mean nobody is listed"
+          },
+          "downloaded_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downloaded At"
+          },
+          "home": {
+            "items": {
+              "$ref": "#/components/schemas/Absentee"
+            },
+            "type": "array",
+            "title": "Home"
+          },
+          "away": {
+            "items": {
+              "$ref": "#/components/schemas/Absentee"
+            },
+            "type": "array",
+            "title": "Away"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "home",
+          "away"
+        ],
+        "title": "Absentees"
+      },
       "ActivityRow": {
         "properties": {
           "kind": {
@@ -3219,6 +3369,36 @@
         "type": "object",
         "title": "DeletePayload"
       },
+      "Distribution": {
+        "properties": {
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreProb"
+            },
+            "type": "array",
+            "title": "Scores"
+          },
+          "total_goals": {
+            "items": {
+              "$ref": "#/components/schemas/TotalGoalsProb"
+            },
+            "type": "array",
+            "title": "Total Goals"
+          },
+          "rho": {
+            "type": "number",
+            "title": "Rho"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scores",
+          "total_goals",
+          "rho"
+        ],
+        "title": "Distribution",
+        "description": "The prediction unfolded: the same score matrix every market comes from."
+      },
       "EmailOnly": {
         "properties": {
           "email": {
@@ -3510,6 +3690,224 @@
         ],
         "title": "Fixture",
         "description": "A match of the calendar, predicted or not.\n\nNot a track record row: no probabilities, no metrics. `predicted` says\nwhether the model has priced it yet — before Friday's odds it has not, and\nthe match still exists, which is the point of this shape."
+      },
+      "FormAverages": {
+        "properties": {
+          "goals_for": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals For"
+          },
+          "goals_against": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals Against"
+          },
+          "xg_for": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xg For"
+          },
+          "xg_against": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xg Against"
+          },
+          "shots_for": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shots For"
+          },
+          "shots_against": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shots Against"
+          },
+          "shots_on_target_for": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shots On Target For"
+          },
+          "shots_on_target_against": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shots On Target Against"
+          },
+          "corners_for": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corners For"
+          },
+          "corners_against": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corners Against"
+          },
+          "ppda": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ppda",
+            "description": "Opponent passes per defensive action: lower = more pressing"
+          }
+        },
+        "type": "object",
+        "title": "FormAverages",
+        "description": "Means over the window. Null when the source has no figure for it."
+      },
+      "FormMatch": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "opponent": {
+            "type": "string",
+            "title": "Opponent"
+          },
+          "venue": {
+            "type": "string",
+            "title": "Venue",
+            "description": "H or A, from the team's point of view"
+          },
+          "goals_for": {
+            "type": "integer",
+            "title": "Goals For"
+          },
+          "goals_against": {
+            "type": "integer",
+            "title": "Goals Against"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome",
+            "description": "W, D or L"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opponent",
+          "venue",
+          "goals_for",
+          "goals_against",
+          "outcome"
+        ],
+        "title": "FormMatch"
+      },
+      "FormWindow": {
+        "properties": {
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/FormMatch"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "Matches in the window, at most 5"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "averages": {
+            "$ref": "#/components/schemas/FormAverages"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through",
+            "description": "Date of the latest match the figures include"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matches",
+          "n",
+          "points",
+          "averages"
+        ],
+        "title": "FormWindow"
       },
       "HTTPValidationError": {
         "properties": {
@@ -4803,6 +5201,54 @@
         "title": "Match",
         "description": "One prediction, with its result when there is one.\n\n`status` is the field to branch on:\n  predicted  in the log, not played yet          -> every result field null\n  played     played, round not closed yet        -> result yes, metrics null\n  resolved   played, archived, metrics computed  -> everything valued\n  invalid    played, but written after kickoff   -> result yes, metrics null\n\n`played` is PROVISIONAL: the score comes from the same source chain\n`close_round` uses, the evening of the match, but it is not on record\nuntil the round is closed. football-data may still publish an official\nscore that differs (a match awarded 0-3), and metrics are computed only\nfrom the archive.\n\n`invalid` is not a bug to hide: the log is append-only and keeps its own\nmistakes. `valid` and `invalid_reason` exist so the frontend can say why a\nplayed match has no RPS instead of showing an unexplained hole."
       },
+      "MatchDetail": {
+        "properties": {
+          "match": {
+            "$ref": "#/components/schemas/Match"
+          },
+          "team_stats": {
+            "items": {
+              "$ref": "#/components/schemas/TeamStat"
+            },
+            "type": "array",
+            "title": "Team Stats"
+          },
+          "form_home": {
+            "$ref": "#/components/schemas/TeamForm"
+          },
+          "form_away": {
+            "$ref": "#/components/schemas/TeamForm"
+          },
+          "absentees": {
+            "$ref": "#/components/schemas/Absentees"
+          },
+          "prediction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Distribution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "context_note": {
+            "type": "string",
+            "title": "Context Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match",
+          "team_stats",
+          "form_home",
+          "form_away",
+          "absentees",
+          "context_note"
+        ],
+        "title": "MatchDetail",
+        "description": "One match with its context. `prediction` is null, and the probabilities in\n`match` too, when the viewer may not see a match that has not been played."
+      },
       "MatchPoint": {
         "properties": {
           "kickoff_utc": {
@@ -6046,6 +6492,29 @@
         ],
         "title": "SavePicks"
       },
+      "ScoreProb": {
+        "properties": {
+          "home": {
+            "type": "integer",
+            "title": "Home"
+          },
+          "away": {
+            "type": "integer",
+            "title": "Away"
+          },
+          "p": {
+            "type": "number",
+            "title": "P"
+          }
+        },
+        "type": "object",
+        "required": [
+          "home",
+          "away",
+          "p"
+        ],
+        "title": "ScoreProb"
+      },
       "Scorer": {
         "properties": {
           "position": {
@@ -6783,6 +7252,71 @@
         "title": "Status",
         "description": "Enough for a frontend to show that the system is alive — and no way to\ncommand it. Writing happens only from local processes."
       },
+      "TeamForm": {
+        "properties": {
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
+          "overall": {
+            "$ref": "#/components/schemas/FormWindow",
+            "description": "Last league matches, across seasons"
+          },
+          "at_venue": {
+            "$ref": "#/components/schemas/FormWindow",
+            "description": "Last matches at home for the home side, away for the away side"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team",
+          "overall",
+          "at_venue"
+        ],
+        "title": "TeamForm"
+      },
+      "TeamStat": {
+        "properties": {
+          "stat": {
+            "type": "string",
+            "title": "Stat",
+            "description": "shots | shots_on_target | corners"
+          },
+          "home": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "model: STAT1 expected value (only for statistics that beat the averages in walk-forward); average: last-5 mean, a fact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stat",
+          "source"
+        ],
+        "title": "TeamStat"
+      },
       "TokenOnly": {
         "properties": {
           "token": {
@@ -6797,6 +7331,25 @@
           "token"
         ],
         "title": "TokenOnly"
+      },
+      "TotalGoalsProb": {
+        "properties": {
+          "goals": {
+            "type": "string",
+            "title": "Goals",
+            "description": "'0'..'5', then '6+'"
+          },
+          "p": {
+            "type": "number",
+            "title": "P"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goals",
+          "p"
+        ],
+        "title": "TotalGoalsProb"
       },
       "TotpConfirm": {
         "properties": {

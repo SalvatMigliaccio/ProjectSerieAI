@@ -210,6 +210,46 @@ def lancia_m5(argomenti: list[str]) -> int:
         return -1
 
 
+def lancia_assenti() -> int:
+    """
+    Gli assenti del turno da WhoScored, per la scheda partita, in un PROCESSO
+    SEPARATO e DOPO il registro.
+
+    NON E' FRA GLI STAGE INIZIALI, di proposito. Quelli assorbono solo gli
+    errori di rete (`passo`), e Selenium ne solleva di suoi: un captcha, un
+    Chrome aggiornato, un `IndexError` dentro soccerdata. Messo li', un problema
+    del browser avrebbe fermato la previsione — cioe' l'unica cosa del venerdi'
+    che non si recupera — per un dato che M1 non usa. Dopo il registro, nel
+    suo processo, un fallimento costa la sola lista degli assenti.
+
+    Costa qualche minuto: calendario della lega piu' ~12 s a partita (misurato).
+    """
+    comando = [sys.executable, "-m", "goalmodel.ingest", "--stage", "missing_turno"]
+    log.info("--- [assenti] ingest --stage missing_turno")
+    try:
+        # Lista fissa: sys.executable, un modulo costante, argomenti costanti.
+        return subprocess.run(comando, check=False).returncode  # noqa: S603
+    except OSError as exc:
+        log.warning("assenti non aggiornati: %s", exc)
+        return -1
+
+
+def lancia_statistiche() -> int:
+    """
+    Tiri e angoli attesi (modello STAT1) per la pagina partita, in un PROCESSO
+    SEPARATO e DOPO il registro, per la stessa ragione degli assenti: non e'
+    il track record, e un suo errore non deve costare la previsione dei gol.
+    """
+    comando = [sys.executable, "-m", "goalmodel.prediction.statistiche"]
+    log.info("--- [statistiche] tiri e angoli attesi")
+    try:
+        # Lista fissa: sys.executable, un modulo costante.
+        return subprocess.run(comando, check=False).returncode  # noqa: S603
+    except OSError as exc:
+        log.warning("tiri e angoli non previsti: %s", exc)
+        return -1
+
+
 def ricostruisci() -> None:
     """
     Dataset e feature, tutti fatali.
