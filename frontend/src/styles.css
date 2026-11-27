@@ -3910,7 +3910,8 @@ p.adm-card { margin-top: var(--s5); }
   padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line-strong);
   font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint);
 }
-.pp-bars { display: flex; align-items: stretch; gap: var(--s3); height: 13rem; padding: var(--s4) var(--s4) 0; }
+.pp-prev .pp-due { align-items: stretch; }
+.pp-bars { display: flex; align-items: stretch; gap: var(--s3); min-height: 13rem; padding: var(--s4) var(--s4) 0; }
 .pp-bar { flex: 1; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: var(--s2); }
 .pp-bar__v { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pp-bar__track { width: 100%; max-width: 2.75rem; display: flex; align-items: flex-end; }
