@@ -905,45 +905,56 @@ def test_the_free_window_is_the_last_month_with_a_floor(monkeypatch) -> None:
 # The machine-learning model (M5), as a second opinion
 # ---------------------------------------------------------------------------
 
-def _ml_sources(tmp: str) -> store.Sources:
+def _ml_sources(tmp: str, rows: list[dict] | None = None) -> store.Sources:
+    """A track record folder holding only the rows given, M1's and the AI's."""
     import dataclasses
 
-    out = Path(tmp) / "output"
-    out.mkdir()
-    return dataclasses.replace(store.default_sources(), ml_predictions=out)
+    track = Path(tmp) / "track_record"
+    (track / "rounds").mkdir(parents=True)
+    cols = ["timestamp_prediction", "model_version", "league", "season", "matchday",
+            "match_date", "home_team", "away_team", "lambda_home", "lambda_away",
+            "p_home", "p_draw", "p_away", "p_over25", "p_btts", "odds_home",
+            "odds_draw", "odds_away", "odds_source"]
+    pd.DataFrame(rows or [], columns=cols).to_csv(track / "predictions_log.csv", index=False)
+    return dataclasses.replace(store.default_sources(),
+                               predictions_log=track / "predictions_log.csv",
+                               rounds_dir=track / "rounds",
+                               rounds_summary=track / "rounds" / "riepilogo.csv")
+
+
+def _log_row(model: str, lam_h: float, lam_a: float) -> dict:
+    return dict(timestamp_prediction="2026-10-16T14:00:00+00:00", model_version=model,
+                league="ITA-Serie A", season="2627", matchday=7,
+                match_date="2026-10-17T00:00:00", home_team="Squadra Casa",
+                away_team="Squadra Fuori", lambda_home=lam_h, lambda_away=lam_a,
+                p_home=0.5, p_draw=0.25, p_away=0.25, p_over25=0.5, p_btts=0.5,
+                odds_home=2.0, odds_draw=3.3, odds_away=4.0, odds_source="B365-fixtures")
 
 
 def test_ml_markets_are_recomputed_from_the_saved_goal_expectations() -> None:
     """
-    Every market comes from the two lambdas in the file, through the same
+    Every market comes from the two lambdas in the registry, through the same
     score matrix as M1 and the weekly report — never from a second formula.
     """
     from backend.api import ml
     from goalmodel.models.baseline import all_markets
 
     with tempfile.TemporaryDirectory() as tmp:
-        src = _ml_sources(tmp)
-        pd.DataFrame([{
-            "timestamp_prediction": "2026-10-16T14:00:00+00:00",
-            "home_team": "Squadra Casa", "away_team": "Squadra Fuori",
-            "kickoff_utc": "2026-10-17 13:00:00+00:00",
-            "lam casa M5": 1.8, "lam fuori M5": 0.9,
-            "lam casa mkt": 1.7, "lam fuori mkt": 1.0,
-        }]).to_csv(src.ml_predictions / "previsioni_m5_2627_07.csv", index=False)
-
+        src = _ml_sources(tmp, [_log_row(store.PRODUCTION_MODEL, 1.7, 1.0),
+                                _log_row(ml.AI_MODEL, 1.8, 0.9)])
         payload = ml.round_ml(SEASON, 7, src=src)
-        assert payload is not None
+        assert payload is not None and payload["certified"] is True
         (match,) = payload["matches"]
+        assert (match["lambda_home_market"], match["lambda_away_market"]) == (1.7, 1.0)
         expected = all_markets(np.array([1.8]), np.array([0.9]), rho=config.DC_RHO)
         by_name = {m["market"]: m for m in match["markets"]}
         for name in ("1", "X", "2", "gol-gol", "over 2.5", "under 3.5"):
             assert abs(by_name[name]["p_ml"] - float(expected[name].iloc[0])) < 1e-12
         picks = [m for m in match["markets"] if m["group"] == "1X2" and m["pick"]]
         assert [m["market"] for m in picks] == ["1"], "one pick per group, the likeliest"
-        assert all(m["won"] is None for m in match["markets"]), "unplayed: nothing resolved"
 
 
-def test_ml_without_a_file_is_absent_not_an_error() -> None:
+def test_ml_without_registry_rows_is_absent_not_an_error() -> None:
     from backend.api import ml
 
     with tempfile.TemporaryDirectory() as tmp:

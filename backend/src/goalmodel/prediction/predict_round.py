@@ -234,6 +234,13 @@ def run(matchday: int | None = None, dry_run: bool = False,
         sezione_target(esito.preds)
     stampa_scoperte(esito)
 
+    # M5, il secondo track record: subito dopo M1, cosi' le due serie hanno
+    # istanti di previsione vicini. Prima degli assenti, che costano minuti.
+    if m5 and not dry_run:
+        codice = rounds.lancia_ai(matchday)
+        paralleli.append("M5 AI: nel registro" if codice == 0
+                         else f"M5 AI: NON registrato (uscita {codice}, vedi il log sopra)")
+
     # Il report non e' fatale: le previsioni sono gia' nel registro, che e'
     # l'unica cosa irrecuperabile, e il report si rigenera quando si vuole.
     percorso = None
@@ -266,11 +273,6 @@ def run(matchday: int | None = None, dry_run: bool = False,
         codice = rounds.lancia_statistiche()
         paralleli.append("tiri e angoli: previsti" if codice == 0
                          else f"tiri e angoli: NON previsti (uscita {codice})")
-
-    if m5 and not dry_run:
-        codice = rounds.lancia_m5(["--matchday", str(matchday)])
-        paralleli.append("M5 GBM: salvato in experiments/output" if codice == 0
-                         else f"M5 GBM: NON salvato (uscita {codice}, vedi il log sopra)")
 
     _riepilogo(esito, matchday, n_partite, gia_in_registro, falliti,
                dry_run, percorso, paralleli)

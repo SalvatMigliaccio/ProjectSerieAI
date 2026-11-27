@@ -29,13 +29,13 @@ import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { FavoritePanel } from "../../components/FavoritePanel";
 import { FavoritePicker } from "../../components/FavoritePicker";
 import { MatchesGrid, chiave } from "../../components/MatchesGrid";
+import { ModelSwitch, type Modello } from "../../components/ModelSwitch";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { EmptyState, ErrorState, Loading } from "../../components/States";
 import { useApi } from "../../hooks/useApi";
 import { chiavePartita, conModelloAi } from "../../lib/ai";
 import { num } from "../../lib/format";
 
-type Modello = "classico" | "ai";
 
 function Partite({ team, modello }: { team: string; modello: Modello }) {
   const partite = useApi(() => api.teamMatches(team), [team]);
@@ -74,7 +74,7 @@ function Partite({ team, modello }: { team: string; modello: Modello }) {
     righe = partite.data.map((m) => conModelloAi(m, perPartita.get(chiavePartita(m))));
     const giornate = [...new Set((ai.data ?? []).map((m) => m.matchday))].sort((x, y) => x - y);
     nota = giornate.length
-      ? `Modello AI (LightGBM ancorato al mercato): parte dalle quote e le corregge con la forma delle squadre. Ha girato sulle giornate ${giornate.join(", ")}; sulle altre le celle restano vuote. Seconda opinione: sul test set è indistinguibile dal mercato.`
+      ? `Modello AI (LightGBM sui soli dati di gioco, senza quote). Ha girato sulle giornate ${giornate.join(", ")}; sulle altre le celle restano vuote. Sul test set sbaglia più del mercato, ma è un'opinione indipendente.`
       : "Il modello AI non ha ancora girato su nessuna partita di questa squadra.";
   } else {
     nota = "Modello classico: le quote di apertura senza il margine del book. È quello del track record.";
@@ -119,19 +119,7 @@ export function Squadra() {
         aside={
           <>
             {team && (
-              <div className="filters picks__models squadra-modelli" role="group" aria-label="Modello">
-                {(["classico", "ai"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className="filter"
-                    aria-pressed={modello === m}
-                    onClick={() => setModello(m)}
-                  >
-                    {m === "ai" ? "Modello AI" : "Modello classico"}
-                  </button>
-                ))}
-              </div>
+              <ModelSwitch value={modello} onChange={setModello} />
             )}
             <FavoritePicker compatto />
           </>

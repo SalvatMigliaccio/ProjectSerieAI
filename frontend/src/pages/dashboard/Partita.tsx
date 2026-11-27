@@ -20,7 +20,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { api } from "../../api/client";
-import type { Absentee, FormAverages, FormWindow, MatchDetail, TeamForm } from "../../api/types";
+import type { Absentee, FormAverages, FormWindow, MLMatch, MatchDetail, TeamForm } from "../../api/types";
 import { Eyebrow } from "../../components/Layout";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { EmptyState, ErrorState, Loading, SoloAbbonati } from "../../components/States";
@@ -127,6 +127,73 @@ function Previsione({ detail }: { detail: MatchDetail }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// --- modello classico e modello AI --------------------------------------------
+
+/** I mercati del confronto, nell'ordine in cui si leggono. */
+const CONFRONTO: Array<[string, string]> = [
+  ["1", "1"], ["X", "X"], ["2", "2"],
+  ["over 2.5", "Over 2.5"], ["under 2.5", "Under 2.5"],
+  ["gol-gol", "Gol"], ["no gol", "No gol"],
+];
+
+function Confronto({ ai, certificata }: { ai: MLMatch | undefined; certificata: boolean }) {
+  if (!ai) {
+    return (
+      <p className="state">
+        Il modello AI non ha ancora una previsione per questa partita.
+      </p>
+    );
+  }
+  const per = new Map(ai.markets.map((m) => [m.market, m]));
+  return (
+    <div className="tr">
+      <table className="std__table pp-table">
+        <thead>
+          <tr>
+            <th>Mercato</th>
+            <th className="right">Classico</th>
+            <th className="right">AI</th>
+            <th className="right">AI − classico</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span className="std__name">Gol attesi</span></td>
+            <td className="right num">{num(ai.lambda_home_market)} – {num(ai.lambda_away_market)}</td>
+            <td className="right num">{num(ai.lambda_home_ml)} – {num(ai.lambda_away_ml)}</td>
+            <td className="right num muted">
+              {`${ai.lambda_home_ml - ai.lambda_home_market >= 0 ? "+" : ""}${num(ai.lambda_home_ml - ai.lambda_home_market)}`}
+              {" / "}
+              {`${ai.lambda_away_ml - ai.lambda_away_market >= 0 ? "+" : ""}${num(ai.lambda_away_ml - ai.lambda_away_market)}`}
+            </td>
+          </tr>
+          {CONFRONTO.map(([chiave, etichetta]) => {
+            const m = per.get(chiave);
+            if (!m) return null;
+            const punti = (m.p_ml - m.p_market) * 100;
+            return (
+              <tr key={chiave}>
+                <td><span className="std__name">{etichetta}</span></td>
+                <td className="right num">{prob(m.p_market)}</td>
+                <td className={`right num${m.pick ? " pp-scelta" : ""}`}>{prob(m.p_ml)}</td>
+                <td className={`right num ${Math.abs(punti) < 0.5 ? "muted" : punti > 0 ? "pp-su" : "pp-giu"}`}>
+                  {Math.abs(punti) < 0.05 ? "=" : `${punti > 0 ? "+" : ""}${punti.toFixed(1)} pt`}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="tr__note">
+        Il classico sono le quote di apertura senza margine; l'AI guarda solo i
+        dati di gioco delle squadre, senza quote. In grassetto l'esito che l'AI
+        ritiene più probabile per ogni mercato.
+        {certificata && " Previsione AI registrata prima del fischio: conta nel suo track record."}
+      </p>
     </div>
   );
 }
@@ -303,6 +370,11 @@ export function Partita() {
     () => (valida ? api.matchDetail(matchday, casa!, fuori!) : Promise.resolve(null)),
     [matchday, casa, fuori],
   );
+  const ai = useApi(
+    () => (valida ? api.ml(matchday) : Promise.resolve(null)),
+    [matchday],
+  );
+  const aiPartita = ai.data?.matches.find((x) => x.home_team === casa && x.away_team === fuori);
   const back = {
     to: valida ? `/dashboard?g=${matchday}` : "/dashboard",
     label: valida ? `Torna alla giornata ${matchday}` : "Torna alla giornata",
@@ -337,6 +409,13 @@ export function Partita() {
         <section>
           <Eyebrow>la previsione</Eyebrow>
           <Previsione detail={d} />
+        </section>
+
+        <section>
+          <Eyebrow>modello classico e modello AI</Eyebrow>
+          {ai.loading
+            ? <Loading what="carico il modello AI…" />
+            : <Confronto ai={aiPartita} certificata={ai.data?.certified ?? false} />}
         </section>
 
         <section>

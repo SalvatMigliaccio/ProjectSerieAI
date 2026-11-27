@@ -417,12 +417,15 @@ export interface MLMatch {
   markets: MLMarket[];
 }
 
-/** M5 su una giornata. DIAGNOSTICA: non e' il modello di produzione. */
+/** M5 su una giornata. Dal 27/11/2026 ha un suo track record ufficiale accanto a M1. */
 export interface MLRound {
   season: string;
   matchday: number;
   model: string;
   written_at: string | null;
+  /** true: dal registro, prima del fischio (serie ufficiale di M5 dal 27/11/2026).
+   *  false: CSV delle giornate precedenti, solo storico. */
+  certified: boolean;
   matches: MLMatch[];
 }
 

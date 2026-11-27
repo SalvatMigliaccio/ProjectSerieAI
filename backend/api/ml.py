@@ -8,9 +8,18 @@ the market, so the production model — the one in the track record — stays M1
 This module shows what M5 would say on every market, next to the market, so
 the dashboard can display it; it never feeds a metric of the track record.
 
-WHERE THE NUMBERS COME FROM. `goalmodel.experiments.predici_gbm` writes one CSV
-per matchday in `experiments/output/` with the two goal expectations of M5 and
-of the market. Every market is RECOMPUTED here from those two numbers, through
+WHERE THE NUMBERS COME FROM: THE REGISTRY, ONLY. Since 27 November 2026 the
+"AI model" is M4 FREE OF THE MARKET (form only, no odds), chosen by the user
+knowing it is measurably worse than the market on the test set (RPS 0.1944
+against 0.1881) because it is a genuinely different opinion.
+`goalmodel.prediction.ai` writes it to the predictions log under `AI_MODEL`,
+append-only and before kick-off, like M1; the market's lambdas next to it are
+M1's rows of the same matches.
+
+The old CSVs in `experiments/output/` are NOT served any more: they hold M5,
+the anchored model, which is a different model. Showing them under the same
+label would mix two models in one record. `certified` stays in the payload
+and is always true. Every market is RECOMPUTED here from those two numbers, through
 `models.baseline.all_markets` — the same score matrix the weekly M5 report and
 M1 use. Saving market probabilities would freeze a choice that is meant to be
 revisited, and give two copies of one fact that can drift apart.
@@ -29,6 +38,7 @@ the same score, provisional or archived, as everywhere else on the dashboard.
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -38,7 +48,12 @@ from .selections import resolve
 
 log = logging.getLogger("api.ml")
 
-MODEL = "M5 — LightGBM ancorato al mercato"
+MODEL = "Modello AI — LightGBM sulla forma, senza quote"
+
+# The `model_version` of M5's official series. A copy of
+# `goalmodel.prediction.ai.MODEL_VERSION`, not an import: that module pulls
+# LightGBM, which the API never loads. `tests/test_api.py` checks they match.
+AI_MODEL = "M4 AI libero (solo forma, senza quote)"
 
 # Market groups, in display order. Inside a group the alternatives exclude each
 # other (or, for double chance, are the three possible pairs): the most likely
@@ -54,29 +69,60 @@ GROUPS: list[tuple[str, list[str]]] = [
 
 LABELS = {"gol-gol": "Gol", "no gol": "No gol"}
 
-# The CSV columns this module reads. Checked before use: a renamed column in
-# the experiment would otherwise surface as a KeyError deep in a request.
-REQUIRED = {"home_team", "away_team", "lam casa M5", "lam fuori M5",
-            "lam casa mkt", "lam fuori mkt", "timestamp_prediction"}
+def _registry(src: store.Sources) -> pd.DataFrame:
+    """Cached on the same fingerprint as the rest of the API: re-read on a write."""
+    return _registry_cached(store._fingerprint(src), src).copy()
 
 
-def _path(src: store.Sources, code: str, matchday: int):
-    return src.ml_predictions / f"previsioni_m5_{code}_{matchday:02d}.csv"
+@lru_cache(maxsize=4)
+def _registry_cached(fingerprint: tuple, src: store.Sources) -> pd.DataFrame:
+    """
+    M5's registry rows with the market's lambdas next to them, in the CSV's
+    column names so the rest of this module reads one shape.
+
+    The market's lambdas are M1's: M1 IS the market with the margin removed,
+    written from the same odds snapshot.
+    """
+    from goalmodel.prediction.backtest_log import load_log
+
+    try:
+        log_df = load_log(path=src.predictions_log, first_only=True)
+    except FileNotFoundError:
+        return pd.DataFrame()
+    log_df["season"] = log_df["season"].astype(str)
+    ai = log_df[log_df["model_version"] == AI_MODEL]
+    if ai.empty:
+        return pd.DataFrame()
+    m1 = log_df[log_df["model_version"] == store.PRODUCTION_MODEL]
+    keys = ["season", "home_team", "away_team"]
+    out = ai[keys + ["matchday", "lambda_home", "lambda_away", "timestamp_prediction"]].merge(
+        m1[keys + ["lambda_home", "lambda_away"]], on=keys, how="inner",
+        suffixes=("", "_mkt"), validate="one_to_one")
+    return out.rename(columns={
+        "lambda_home": "lam casa M5", "lambda_away": "lam fuori M5",
+        "lambda_home_mkt": "lam casa mkt", "lambda_away_mkt": "lam fuori mkt",
+    }).assign(matchday=lambda d: d["matchday"].astype(int))
+
+
+def _frame(season: str, matchday: int, src: store.Sources) -> tuple[pd.DataFrame | None, bool]:
+    """The AI model on one matchday, from the registry. None if it did not run."""
+    code = store.season_in(season)
+    reg = _registry(src)
+    if reg.empty:
+        return None, False
+    rows = reg[(reg["season"] == code) & (reg["matchday"] == matchday)]
+    if rows.empty:
+        return None, False
+    return rows.reset_index(drop=True), True
 
 
 def available(season: str, src: store.Sources | None = None) -> list[int]:
-    """The matchdays of a season that have an M5 file."""
+    """The matchdays of a season the AI model is registered on."""
     src = src or store.default_sources()
-    code = store.season_in(season)
-    if not src.ml_predictions.is_dir():
+    reg = _registry(src)
+    if reg.empty:
         return []
-    out = []
-    for path in src.ml_predictions.glob(f"previsioni_m5_{code}_*.csv"):
-        try:
-            out.append(int(path.stem.rsplit("_", 1)[1]))
-        except ValueError:
-            continue
-    return sorted(out)
+    return sorted(set(reg.loc[reg["season"] == store.season_in(season), "matchday"].astype(int)))
 
 
 def round_ml(season: str, matchday: int, src: store.Sources | None = None) -> dict | None:
@@ -86,16 +132,9 @@ def round_ml(season: str, matchday: int, src: store.Sources | None = None) -> di
 
     src = src or store.default_sources()
     code = store.season_in(season)
-    path = _path(src, code, matchday)
-    if not path.exists():
+    df, certified = _frame(season, matchday, src)
+    if df is None:
         return None
-
-    df = pd.read_csv(path)
-    missing = REQUIRED - set(df.columns)
-    if missing:
-        log.warning("%s lacks columns %s: not served", path.name, sorted(missing))
-        return None
-    df = df.reset_index(drop=True)
 
     ml = all_markets(df["lam casa M5"].to_numpy(float),
                      df["lam fuori M5"].to_numpy(float), rho=config.DC_RHO)
@@ -158,6 +197,7 @@ def round_ml(season: str, matchday: int, src: store.Sources | None = None) -> di
         "matchday": matchday,
         "model": MODEL,
         "written_at": store._iso(written) if pd.notna(written) else None,
+        "certified": certified,
         "matches": matches,
     }
 
@@ -169,12 +209,10 @@ def lambdas(season: str, src: store.Sources | None = None) -> dict:
     build the machine-learning picks with the same rule as M1's.
     """
     src = src or store.default_sources()
-    code = store.season_in(season)
     out: dict = {}
     for matchday in available(season, src):
-        df = pd.read_csv(_path(src, code, matchday))
-        if REQUIRED - set(df.columns):
-            log.warning("matchday %d: M5 file lacks columns, skipped", matchday)
+        df, _ = _frame(season, matchday, src)
+        if df is None:
             continue
         for _, row in df.iterrows():
             out[(matchday, row["home_team"], row["away_team"])] = (

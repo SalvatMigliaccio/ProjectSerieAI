@@ -85,7 +85,7 @@ export function ModelPicks({ matchday }: { matchday: number | null }) {
           non modificabile da qui.
           {modello === "classico"
             ? " Modello classico: le quote di apertura senza il margine del book, quello del track record."
-            : " Modello AI (LightGBM): parte dalle stesse quote e le corregge con la forma delle squadre. Seconda opinione: sul test set è indistinguibile dal mercato."}
+            : " Modello AI (LightGBM): solo i dati di gioco delle squadre, senza quote. Sul test set sbaglia più del mercato (RPS 0,1944 contro 0,1881), ma è un'opinione indipendente."}
           {picks.data && picks.data.with_min_odds_resolved > 0 && (
             <>
               {" "}In stagione:{" "}

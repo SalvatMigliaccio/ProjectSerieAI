@@ -14,12 +14,12 @@ export function AiExplainer() {
       <h2 id="aiex-titolo" className="aitr__title">Come funziona il modello AI</h2>
       <div className="aiex__grid">
         <div className="aiex__item">
-          <h3>Parte dal mercato</h3>
+          <h3>Non guarda le quote</h3>
           <p>
-            È un modello LightGBM che prevede i gol di ciascuna squadra. Non riparte da zero:
-            prende come punto di partenza i gol attesi ricavati dalle quote di apertura, e
-            impara solo la <strong>correzione</strong> da applicare. Senza niente da correggere,
-            resta identico al mercato.
+            È un modello LightGBM che prevede i gol di ciascuna squadra partendo{" "}
+            <strong>solo dai dati di gioco</strong>. Le quote dei bookmaker non entrano in
+            nessun modo: è un'opinione indipendente dal mercato, ed è per questo che a volte se
+            ne discosta parecchio.
           </p>
         </div>
         <div className="aiex__item">
@@ -27,25 +27,25 @@ export function AiExplainer() {
           <p>
             La forma recente delle due squadre: gol attesi (xG), tiri, pressing (PPDA), azioni
             pericolose, punti attesi. Le medie scorrono senza azzerarsi a fine stagione. Viene
-            riaddestrato da zero a ogni giornata, e la previsione è la media di cinque
-            addestramenti.
+            riaddestrato da zero a ogni giornata.
           </p>
         </div>
         <div className="aiex__item">
           <h3>Cosa dicono i test</h3>
           <p>
-            Su 1140 partite di tre stagioni, mai viste durante l'addestramento, il suo errore è{" "}
-            <strong>indistinguibile da quello del mercato</strong>: +0,0001 di RPS, con un
-            intervallo che contiene lo zero. In pratica resta molto vicino alle quote: in una
-            giornata tipo si scosta di mezzo punto percentuale sull'1X2.
+            Su 1140 partite di tre stagioni, mai viste durante l'addestramento, sbaglia{" "}
+            <strong>più delle quote</strong>: RPS 0,1944 contro 0,1881, una differenza che
+            l'intervallo di confidenza non lascia attribuire al caso. Ricostruisce circa
+            l'85% di quello che le quote sanno, partendo solo dal campo.
           </p>
         </div>
         <div className="aiex__item">
           <h3>Perché è una seconda opinione</h3>
           <p>
-            Il track record ufficiale è quello del modello classico, le quote senza il margine
-            del book. L'AI resta accanto, misurata nello stesso modo: diventerebbe il modello
-            principale solo se battesse il mercato con un margine statisticamente netto.
+            Classico e AI hanno ciascuno il proprio track record, scritto prima del fischio e
+            misurato allo stesso modo. Le selezioni dichiarate restano quelle del classico: l'AI
+            diventerebbe il modello principale solo se battesse il mercato con un margine
+            statisticamente netto.
           </p>
         </div>
       </div>

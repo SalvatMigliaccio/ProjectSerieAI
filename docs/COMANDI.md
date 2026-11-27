@@ -110,6 +110,20 @@ goalmodel statistiche --dry-run                  # stampa senza scrivere
 python -m goalmodel.experiments.statistiche_wf   # la misura, ~40 min
 ```
 
+Il modello AI ha un track record ufficiale accanto a M1 (dal 27/11/2026; e' M4 libero dal mercato): `predict-round`
+lancia `goalmodel ai` subito dopo il registro di M1. Il test pre-registrato
+del blocco giocatori gira invece a ridosso del fischio, con un'attivita' sua:
+
+```bash
+goalmodel ai --matchday 14            # modello AI (M4 libero, senza quote) nel registro; lo fa predict-round
+goalmodel giorno-partita              # assenti freschi + M5 con le assenze, in parallelo
+goalmodel giorno-partita --dry-run    # stampa senza scrivere
+```
+
+`giorno-partita` lo lancia l'attivita' "AI_Naples giorno_partita"
+(`backend\scripts\giorno_partita.cmd`), ogni giorno dalle 9 ogni 2 ore per 13
+ore. Senza partite nelle 12 ore successive esce subito. Serve Chrome.
+
 **Un comando per fase aggiorna tutto quello che la dashboard mostra** (dal 27
 ottobre 2026): registro, report, marcatori e M5. Resta fuori solo il deploy
 (`vercel deploy --prod`, vedi `DEPLOY.md`): senza, il sito pubblico continua a

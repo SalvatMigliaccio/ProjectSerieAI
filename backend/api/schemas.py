@@ -643,16 +643,18 @@ class MLMatch(Base):
 
 class MLRound(Base):
     """
-    M5 on a matchday. DIAGNOSTICS, not the production model.
-
-    On the test set M5 is indistinguishable from the market, so the track
-    record stays on M1. Nothing here feeds a metric.
+    M5 on a matchday. Since 27/11/2026 M5 has its own official series next to
+    M1's (`certified`); M1's selections and round archive are unchanged.
     """
 
     season: str
     matchday: int
     model: str
     written_at: str | None = Field(None, description="When M5 wrote the earliest row")
+    certified: bool = Field(
+        False, description="True: from the predictions log, append-only and checked "
+                           "against kick-off (M5's official series, from 27/11/2026). "
+                           "False: a legacy CSV, history only")
     matches: list[MLMatch]
 
 

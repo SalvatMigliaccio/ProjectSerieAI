@@ -381,7 +381,7 @@ export function Colophon({
           </span>
           <span className="colophon__modello">
             Modello Machine Learning LightGBM
-            <em>M5 ancorato al mercato · in valutazione</em>
+            <em>solo dati di gioco, senza quote · track record proprio</em>
           </span>
 
           {/* `baseUrl()` e' vuota quando l'API sta sulla stessa origine della

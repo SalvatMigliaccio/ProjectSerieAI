@@ -1377,6 +1377,63 @@ dei gol). Il miglioramento e' prevedibile: le medie ignorano il mercato, che
 sa chi attacchera'. `predict_round` le scrive dopo il registro, in un processo
 a parte, mai fatale; la prima previsione di una partita resta.
 
+Assenze dentro STAT1 (`statistiche_wf --assenti`, regole scritte prima,
+confronto annidato sulle stesse 2280 righe): tiri -0.0003 [-0.0067, +0.0060],
+tiri in porta +0.0018 [-0.0034, +0.0070], angoli -0.0015 [-0.0064, +0.0034].
+**Nullo su tutte e tre: le assenze restano fuori da STAT1.**
+
+### Il modello AI ha un track record ufficiale accanto a M1 — 27 novembre 2026
+
+**AGGIORNAMENTO, stessa sera: il modello AI e' M4 LIBERO DAL MERCATO, non M5.**
+Decisione dell'utente, presa conoscendo il costo misurato: M4 senza mercato fa
+RPS 0.1944 contro 0.1881 del mercato, +0.0063 [+0.0034, +0.0092], cioe'
+peggiore in modo netto. Lo scopo e' un'opinione davvero indipendente dalle
+quote: sulla giornata 13 si scosta fino a 10.6 punti sull'1X2, contro 1.3 di
+M5. `model_version`: `M4 AI libero (solo forma, senza quote)`; specifica
+`PoissonGBM(use_market=False, **GBM_PARAMS_NO_MARKET)` senza il blocco
+giocatori. Le 10 righe di M5 della giornata 13 restano nel registro come
+storico; i CSV di `experiments/output/` non sono piu' serviti dall'API (erano
+M5, un altro modello). Quanto segue descriveva il passaggio con M5 e vale per
+la meccanica, identica.
+
+
+Decisione dell'utente: **due serie ufficiali affiancate, con pari peso in
+interfaccia**. `prediction/ai.py` (`goalmodel ai --matchday N`, lanciato da
+`predict_round` subito dopo M1) scrive M5 nel registro come
+`M5 AI (media 5 semi, BASE)`, con le stesse garanzie di M1: append-only, prima
+del fischio, stesse quote. Prima M5 scriveva solo un CSV in
+`experiments/output/`, sovrascrivibile e senza controllo sul calcio d'inizio:
+quelle giornate (fino alla 12) restano visibili come storico, `certified:
+false`. La serie ufficiale parte dalla **giornata 13**.
+
+**La regola di promozione non e' cambiata**: le selezioni dichiarate
+(`/api/picks`, `predict_round`) e l'archivio di giornata restano di M1, perche'
+M5 sul test e' indistinguibile dal mercato. Le due serie si confrontano
+appaiate a fine stagione (`/api/ml-track-record`).
+
+M5Set, M5MediaSemi e media_log_lambda sono passati da `experiments/modelli.py`
+a `models/ancorati.py`, copiati alla lettera (la produzione non puo' importare
+`experiments`); `experiments/modelli.py` li reimporta.
+
+### Il test pre-registrato del blocco B e' partito — 27 novembre 2026
+
+`prediction/giorno_partita.py` (`goalmodel giorno-partita`, attivita'
+"AI_Naples giorno_partita" ogni 2 ore dalle 9 alle 22): per le partite che
+iniziano entro 12 ore riscarica gli assenti e registra IN PARALLELO tre
+versioni di M5 (media 5 semi, sola Serie A come alla registrazione):
+`[BASE]`, `[BASE+GIOCATORI]` e `[BASE+GIOCATORI simmetrico]` (ipotesi n.1),
+con suffisso `· pre-gara`. Prima riga: Venezia-Bologna, giornata 13.
+
+Perche' non il venerdi': il modello e' addestrato sulle liste FINALI, e il
+venerdi' quelle di domenica e lunedi' sono spesso vuote (Sassuolo-Napoli,
+27/11) — una lista vuota sarebbe letta come "rosa al completo". Una partita si
+predice solo se lo snapshot e' di questa passata (< 2 ore) e la copre.
+
+A fine stagione: `[BASE+GIOCATORI simmetrico] − [BASE]` appaiato, la
+specifica scritta nella pre-registrazione. Le varianti V2 (xG+xA,
+lungodegenti) NON sono registrate: le loro colonne non si calcolano ancora
+sulle partite future.
+
 ## Ipotesi PRE-REGISTRATE — congelate qui, da testare su dati che ancora non esistono
 
 **A cosa serve questa sezione.** Una specifica scelta dopo aver visto i dati

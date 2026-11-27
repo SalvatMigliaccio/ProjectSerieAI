@@ -186,7 +186,10 @@ def assenze_da_snapshot(snap: pd.DataFrame) -> pd.DataFrame:
     con `indisponibile=False`: altrimenti il motivo nullo, che non e' fra i
     DUBBI, la conterebbe come un assente senza nome.
     """
-    out = snap.copy()
+    # Senza `date`: la data della partita la mette `build` dal calendario, e
+    # una seconda colonna con lo stesso nome farebbe uscire date_x/date_y dal
+    # merge, con un KeyError piu' avanti (successo al primo lancio).
+    out = snap.drop(columns=["date", "downloaded_at", "has_preview"], errors="ignore").copy()
     out["league"] = "ITA-Serie A"
     out["season"] = out["season"].astype(str)
     ha_nome = out["player"].notna()

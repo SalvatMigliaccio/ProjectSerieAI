@@ -210,6 +210,24 @@ def lancia_m5(argomenti: list[str]) -> int:
         return -1
 
 
+def lancia_ai(matchday: int) -> int:
+    """
+    M5 nel registro (`prediction/ai.py`), il secondo track record ufficiale.
+
+    Sostituisce, dentro `predict_round`, il vecchio `predici_gbm` che scriveva
+    solo un CSV sovrascrivibile in `experiments/output/`. In un processo a
+    parte e mai fatale, come prima: M1 e' gia' nel registro quando parte.
+    """
+    comando = [sys.executable, "-m", "goalmodel.prediction.ai", "--matchday", str(matchday)]
+    log.info("--- [M5 AI] registro, giornata %d", matchday)
+    try:
+        # Lista fissa: sys.executable, un modulo costante, un intero nostro.
+        return subprocess.run(comando, check=False).returncode  # noqa: S603
+    except OSError as exc:
+        log.warning("M5 non avviato: %s", exc)
+        return -1
+
+
 def lancia_assenti() -> int:
     """
     Gli assenti del turno da WhoScored, per la scheda partita, in un PROCESSO

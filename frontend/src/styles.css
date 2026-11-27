@@ -3315,6 +3315,40 @@ table.grid tbody tr:hover td { background: rgba(255, 255, 255, 0.02); }
 .squadra-nota__tag--classico { background: var(--idle-wash); color: var(--fg); }
 .squadra-nota__tag--ai { background: var(--mint-wash); color: var(--mint); }
 .squadra-modelli { margin: 0; }
+/* In Giornata il selettore del modello sta in testa ai filtri di mercato:
+   una riga sola, separata da un filo, perche' sono due scelte diverse. */
+.giornata-modelli { margin-right: var(--s3); padding-right: var(--s4); border-right: 1px solid var(--line-strong); }
+
+/* L'interruttore classico / AI: una guida sola, due voci di uguale larghezza,
+   un cursore che scorre sotto quella scelta. Il verde e' quello del tag
+   "Modello AI", il grigio quello del tag "Modello classico". */
+.model-switch {
+  position: relative; display: inline-grid; grid-template-columns: 1fr 1fr;
+  padding: 4px; border-radius: 999px;
+  background: var(--bg); border: 1px solid var(--line-strong);
+}
+.model-switch__thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
+  border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-strong);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 220ms ease, border-color 220ms ease;
+}
+.model-switch[data-value="ai"] .model-switch__thumb {
+  transform: translateX(100%); background: var(--mint-wash); border-color: var(--mint);
+}
+.model-switch__opt {
+  position: relative; z-index: 1; min-height: 38px; padding: 0 var(--s4);
+  font: inherit; font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
+  color: var(--muted); background: transparent; border: 0; border-radius: 999px; cursor: pointer;
+  transition: color 160ms ease;
+}
+.model-switch__opt:hover { color: var(--fg); }
+/* Stesso peso nei due stati: il grassetto solo sull'attiva allargava la
+   guida di qualche pixel a ogni scatto e spostava i filtri accanto. */
+.model-switch__opt[aria-checked="true"] { color: var(--fg); }
+.model-switch[data-value="ai"] .model-switch__opt[aria-checked="true"] { color: var(--mint); }
+@media (prefers-reduced-motion: reduce) {
+  .model-switch__thumb, .model-switch__opt { transition: none; }
+}
 
 /* --- il calendario prima delle quote -------------------------------------- */
 .pron-match__pending, .fixture__pending {
@@ -3921,4 +3955,7 @@ p.adm-card { margin-top: var(--s5); }
 .pp-bar__k { font-size: 0.8125rem; font-weight: 600; color: var(--muted); padding-bottom: var(--s1); }
 .pp-fuori { color: var(--ko); }
 .pp-dubbio { color: var(--warn); }
+.pp-scelta { font-weight: 700; color: var(--fg); }
+.pp-su { color: var(--mint); }
+.pp-giu { color: var(--ko); }
 @media (prefers-reduced-motion: reduce) { .match-cell__link::after { transition: none; } }

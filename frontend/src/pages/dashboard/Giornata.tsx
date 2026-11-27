@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
 import { useFavorite } from "../../auth/Favorite";
-import type { Fixture, Match, Round, Selection } from "../../api/types";
+import type { Fixture, MLRound, Match, Round, Selection } from "../../api/types";
 import { AsideSelections } from "../../components/AsideSelections";
 import { AiMatchCards } from "../../components/AiMatchCards";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
@@ -13,8 +13,10 @@ import { Eyebrow } from "../../components/Layout";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { MERCATI, MatchesGrid, chiave, type Market, type SortBy } from "../../components/MatchesGrid";
 import { ModelPicks } from "../../components/ModelPicks";
+import { ModelSwitch, type Modello } from "../../components/ModelSwitch";
 import { EmptyState, ErrorState, Loading, SoloAbbonati } from "../../components/States";
 import { useApi } from "../../hooks/useApi";
+import { chiavePartita, conModelloAi } from "../../lib/ai";
 import { ROUND_LABELS, localDateTime } from "../../lib/format";
 import { scorrimento } from "../../lib/motion";
 
@@ -73,6 +75,10 @@ export function Giornata() {
   // etichetta sotto i nomi delle squadre invece che come cella accesa: non e'
   // un difetto della griglia, e' dove sta la selezione a quella quota.
   const [soglia, setSoglia] = useState<number>(1.2);
+  // IL MODELLO DELLA GRIGLIA: classico (M1) o AI (M5). Dal 27/11/2026 hanno
+  // ciascuno un track record ufficiale e stanno alla pari: si sceglie qui, in
+  // cima, e non piu' in una sezione chiusa in fondo alla pagina.
+  const [modello, setModello] = useState<Modello>("classico");
   const track = useRef<HTMLDivElement>(null);
 
   // CHI PUO' LEGGERE LO STATO, non chiunque sia entrato. `/api/status` dice
@@ -109,6 +115,19 @@ export function Giornata() {
   );
   const senzaPrevisione = (calendario.data ?? []).filter((f) => !f.predicted);
 
+  const ai = useApi<MLRound | null>(
+    () => (modello === "ai" && selected !== null ? api.ml(selected) : Promise.resolve(null)),
+    [modello, selected],
+  );
+  const picksAi = useApi(
+    () => (modello === "ai" ? api.picksMl() : Promise.resolve(null)),
+    [modello],
+  );
+  const perPartitaAi = new Map((ai.data?.matches ?? []).map((m) => [chiavePartita(m), m]));
+  const righeGriglia = modello === "ai"
+    ? (matches.data ?? []).map((m) => conModelloAi(m, perPartitaAi.get(chiavePartita(m))))
+    : (matches.data ?? []);
+
   // Una sola chiamata per la banda: la stessa risposta accende la griglia e
   // riempie la scheda laterale.
   const banda = useApi(() => api.selections(soglia, 100), [soglia]);
@@ -118,6 +137,11 @@ export function Giornata() {
     if (selected === null || selection.matchday === selected) {
       scelte.set(chiave(selection), selection);
     }
+  }
+
+  const sceltaAi = new Map<string, Selection>();
+  for (const s of picksAi.data?.with_min_odds ?? []) {
+    if (selected === null || s.matchday === selected) sceltaAi.set(chiave(s), s);
   }
 
   const round = rounds.data?.find((r) => r.matchday === selected) ?? null;
@@ -239,6 +263,9 @@ export function Giornata() {
         </div>
 
         <div className="filters">
+          <div className="giornata-modelli">
+            <ModelSwitch value={modello} onChange={setModello} />
+          </div>
           {MERCATI.map(([chiave, etichetta]) => (
             <button
               key={chiave}
@@ -283,12 +310,24 @@ export function Giornata() {
                 label="griglia partite"
                 fallback={<p className="state">Griglia non disponibile.</p>}
               >
+                <p className="squadra-nota">
+                  <span className={`squadra-nota__tag squadra-nota__tag--${modello}`}>
+                    {modello === "ai" ? "Modello AI" : "Modello classico"}
+                  </span>
+                  {modello === "ai"
+                    ? ai.data
+                      ? "LightGBM sui soli dati di gioco, senza quote: un'opinione indipendente dal mercato. Previsione registrata prima del fischio, nel track record del modello AI."
+                      : ai.loading
+                        ? "Carico il modello AI…"
+                        : "Il modello AI non ha ancora girato su questa giornata: le celle restano vuote."
+                    : "Le quote di apertura senza il margine del book. Track record ufficiale del modello classico."}
+                </p>
                 <MatchesGrid
-                  matches={matches.data}
+                  matches={righeGriglia}
                   market={market}
                   sort={sort}
-                  picked={scelte}
-                  soglia={soglia}
+                  picked={modello === "ai" ? sceltaAi : scelte}
+                  soglia={modello === "ai" ? undefined : soglia}
                   favorite={preferita}
                 />
               </ErrorBoundary>
@@ -304,7 +343,7 @@ export function Giornata() {
 
             {/* ANALISI DEL MODELLO: le selezioni della giornata, con il
                 pulsante per passare dal modello classico (M1, quello del track
-                record) al modello AI (M5) con la stessa regola. */}
+                record) al modello AI con la stessa regola. */}
             <section className="analysis" aria-labelledby="analisi-titolo">
               <header className="analysis__head">
                 <Eyebrow>giornata {selected ?? ""}</Eyebrow>

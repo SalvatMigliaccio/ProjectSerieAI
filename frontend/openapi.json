@@ -4564,6 +4564,12 @@
             "title": "Written At",
             "description": "When M5 wrote the earliest row"
           },
+          "certified": {
+            "type": "boolean",
+            "title": "Certified",
+            "description": "True: from the predictions log, append-only and checked against kick-off (M5's official series, from 27/11/2026). False: a legacy CSV, history only",
+            "default": false
+          },
           "matches": {
             "items": {
               "$ref": "#/components/schemas/MLMatch"
@@ -4580,7 +4586,7 @@
           "matches"
         ],
         "title": "MLRound",
-        "description": "M5 on a matchday. DIAGNOSTICS, not the production model.\n\nOn the test set M5 is indistinguishable from the market, so the track\nrecord stays on M1. Nothing here feeds a metric."
+        "description": "M5 on a matchday. Since 27/11/2026 M5 has its own official series next to\nM1's (`certified`); M1's selections and round archive are unchanged."
       },
       "MLRoundScore": {
         "properties": {

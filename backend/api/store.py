@@ -21,7 +21,7 @@ WHAT IT READS, AND WHY THE PERIMETER IS WIDER THAN track_record/
   data/raw/fbref_schedule.parquet    kickoff times — NOWHERE ELSE
   data/interim/matches_master.parquet  results, needed by the round state machine
   data/raw/fixtures_odds.parquet     odds snapshot age, for /api/status
-  experiments/output/previsioni_m5_*.csv   M5 per matchday, for /api/ml (ml.py)
+  experiments/output/                     no longer read for /api/ml: the AI is in the log
   data/raw/understat_shots.parquet   scorers and assists, for /api/players (players.py)
 
 The last three are the reason the perimeter is not just `track_record/`: the
