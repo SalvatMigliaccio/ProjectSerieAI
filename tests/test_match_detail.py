@@ -147,17 +147,17 @@ def _subscriber():
 URL = f"/api/match/{SEASON}/13/Sassuolo/Napoli"
 
 
-def test_an_anonymous_caller_gets_the_facts_and_not_the_prediction(fake_data) -> None:
+def test_the_classic_prediction_is_free_for_an_anonymous_caller(fake_data) -> None:
+    """Since 2 December 2026 the classic model is the free version, upcoming included."""
     try:
         r = _as(None).get(URL)
     finally:
         app.dependency_overrides.clear()
     assert r.status_code == 200
     body = r.json()
-    assert body["prediction"] is None
-    for field in ("p_home", "p_draw", "p_away", "lambda_home", "lambda_away", "p_over25"):
-        assert body["match"][field] is None, f"{field} reached an anonymous caller"
-    assert body["form_away"]["overall"]["n"] == 4, "the facts are public"
+    assert body["match"]["p_away"] == pytest.approx(0.594)
+    assert body["prediction"] is not None
+    assert body["form_away"]["overall"]["n"] == 4
     assert body["absentees"]["available"] is False
 
 
@@ -182,21 +182,16 @@ def test_an_unknown_match_is_404(fake_data) -> None:
 
 def test_shots_and_corners_come_from_the_model_only_where_it_won(fake_data, monkeypatch) -> None:
     """
-    STAT1 is model output: shown only for statistics in `VALIDATE` and only to
-    who may see the prediction. Everyone else, and every other statistic,
-    gets the last-5 average, labelled as such.
+    STAT1 is shown only for statistics in `VALIDATE`; every other statistic
+    gets the last-5 average, labelled as such. Free like the classic model.
     """
     from goalmodel.models import statistiche
     monkeypatch.setattr(statistiche, "VALIDATE", ("corners",))
 
     try:
-        sub = {r["stat"]: r for r in _as(_subscriber()).get(URL).json()["team_stats"]}
         anon = {r["stat"]: r for r in _as(None).get(URL).json()["team_stats"]}
     finally:
         app.dependency_overrides.clear()
 
-    assert sub["corners"] == {"stat": "corners", "home": 4.0, "away": 5.5, "source": "model"}
-    assert sub["shots"]["source"] == "average", "a statistic that did not win stays an average"
-    assert all(r["source"] == "average" for r in anon.values()),         "model output reached an anonymous caller for an unplayed match"
-    # The average is Napoli's own corners over its last four (synthetic) games.
-    assert anon["corners"]["away"] == pytest.approx((6 + 5 + 3 + 8) / 4)
+    assert anon["corners"] == {"stat": "corners", "home": 4.0, "away": 5.5, "source": "model"}
+    assert anon["shots"]["source"] == "average", "a statistic that did not win stays an average"

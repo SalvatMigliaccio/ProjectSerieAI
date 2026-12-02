@@ -841,64 +841,68 @@ def test_the_history_is_free_and_the_upcoming_round_is_not() -> None:
         app.dependency_overrides.clear()
 
 
-def test_a_subscriber_sees_more_than_an_anonymous_caller(monkeypatch) -> None:
+def test_the_classic_model_is_free_and_the_ai_is_paid(monkeypatch) -> None:
     """
-    The filter has to BITE, and on the real track record it cannot.
+    THE LINE, SINCE 2 DECEMBER 2026: THE MODEL, NOT THE ROUND.
 
-    Every match in it has been played, so free and paid lists are identical and
-    a test comparing them would pass with the paywall deleted — green, and
-    proving nothing. The unplayed match is therefore injected, the same trick
-    `test_unplayed_match_is_null_not_zero` uses for the same reason.
+    The classic model (M1) is the free version, upcoming matches included.
+    The AI model on matches not yet played is what a subscription buys.
+
+    The filter has to BITE, and on the real track record it cannot: every
+    match in it has been played. The unplayed match is therefore injected.
     """
+    from backend.api import ml as ml_mod
+
     resolved = client.get(f"/api/matches/{SEASON}").json()[0]
     upcoming = dict(resolved, home_team="Monza", away_team="Sassuolo", matchday=38,
                     goals_home=None, goals_away=None, actual_outcome=None,
                     rps=None, correct=None, status=store.STATUS_PREDICTED)
     monkeypatch.setattr(store, "matches", lambda *a, **k: [resolved, upcoming])
 
-    paid = client.get(f"/api/matches/{SEASON}").json()
-    assert len(paid) == 2, "a signed-in caller sees the round that has not been played"
+    def ai_round(*a, **k):
+        base = {"matchday": 38, "status": None, "lambda_home_ml": 1.2, "lambda_away_ml": 1.1,
+                "lambda_home_market": 1.3, "lambda_away_market": 1.0,
+                "max_divergence_1x2": 0.02, "markets": []}
+        return {"season": SEASON, "matchday": 38, "model": ml_mod.MODEL,
+                "written_at": None, "certified": True, "matches": [
+                    dict(base, home_team=resolved["home_team"], away_team=resolved["away_team"],
+                         kickoff_utc=resolved["kickoff_utc"],
+                         goals_home=resolved["goals_home"], goals_away=resolved["goals_away"]),
+                    dict(base, home_team="Monza", away_team="Sassuolo",
+                         kickoff_utc="2099-01-01T15:00:00Z", goals_home=None, goals_away=None)]}
+
+    monkeypatch.setattr(ml_mod, "round_ml", ai_round)
+
+    paid_ai = client.get(f"/api/ml/{SEASON}/38").json()["matches"]
+    assert len(paid_ai) == 2, "a subscriber sees the AI on the round not yet played"
 
     anon = _anonymous()
     try:
-        free = anon.get(f"/api/matches/{SEASON}").json()
+        free_classic = anon.get(f"/api/matches/{SEASON}").json()
+        free_ai = anon.get(f"/api/ml/{SEASON}/38").json()["matches"]
     finally:
         app.dependency_overrides.clear()
 
-    assert len(free) == 1, "the unplayed match reached an anonymous caller"
-    assert free[0]["goals_home"] is not None
-    assert free[0]["home_team"] != "Monza"
+    assert len(free_classic) == 2, "the classic model is free, upcoming matches included"
+    assert [m["home_team"] for m in free_ai] == [resolved["home_team"]],         "the AI on an unplayed match reached an anonymous caller"
 
 
-def test_the_free_window_is_the_last_month_with_a_floor(monkeypatch) -> None:
+def test_the_free_window_is_the_last_month_with_a_floor() -> None:
     """
-    Recent and played is free; older needs a session.
+    For the AI's history: recent and played is free; older needs a session.
 
     THE FLOOR IS THE PART WORTH TESTING. Serie A stops for three months, and a
     bare 30-day window would empty the public pages exactly when someone has
-    time to read them. The most recent matchday stays free however old it is,
-    so the second case here uses a match from a year ago and still expects it.
+    time to read them. The most recent matchday stays free however old it is.
     """
-    from backend.api.routes import FREE_WINDOW_DAYS
+    from backend.api.routes import FREE_WINDOW_DAYS, only_played
 
-    base = client.get(f"/api/matches/{SEASON}").json()[0]
-    recent = dict(base, matchday=5, kickoff_utc="2026-09-20T18:00:00+00:00")
-    old = dict(base, home_team="Vecchia", matchday=1,
-               kickoff_utc="2026-06-01T18:00:00+00:00")
-    monkeypatch.setattr(store, "matches", lambda *a, **k: [old, recent])
-
-    anon = _anonymous()
-    try:
-        free = anon.get(f"/api/matches/{SEASON}").json()
-        assert [m["matchday"] for m in free] == [5], \
-            f"a match older than {FREE_WINDOW_DAYS} days is free"
-
-        # Nothing recent at all: the newest matchday is still public.
-        monkeypatch.setattr(store, "matches", lambda *a, **k: [old])
-        assert len(anon.get(f"/api/matches/{SEASON}").json()) == 1, \
-            "the public pages went empty during the summer break"
-    finally:
-        app.dependency_overrides.clear()
+    recent = {"home_team": "A", "matchday": 5, "goals_home": 1,
+              "kickoff_utc": "2026-09-20T18:00:00+00:00"}
+    old = {"home_team": "Vecchia", "matchday": 1, "goals_home": 1,
+           "kickoff_utc": "2026-06-01T18:00:00+00:00"}
+    assert [m["matchday"] for m in only_played([old, recent], None)] == [5],         f"a match older than {FREE_WINDOW_DAYS} days is free"
+    assert len(only_played([old], None)) == 1,         "the public pages went empty during the summer break"
 
 
 # ---------------------------------------------------------------------------

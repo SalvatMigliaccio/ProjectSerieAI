@@ -143,7 +143,7 @@
     "/api/match/{season}/{matchday}/{home}/{away}": {
       "get": {
         "summary": "One match: form, absentees and the prediction unfolded",
-        "description": "PUBLIC, BUT NOT ALL OF IT. Form and absentees are facts and anyone may read\nthem; the probabilities and the score distribution follow the same line as\nthe round (`only_played`): for a match the viewer may not see, `match`\nkeeps only `PUBLIC_MATCH_FIELDS` and `prediction` is null.",
+        "description": "PUBLIC. Since 2 December 2026 the classic model is the free version, so\nits probabilities and score distribution are served to anyone, upcoming\nmatches included. The AI model's numbers for this page come from `/ml`,\nwhich keeps the paywall.",
         "operationId": "get_match_detail_api_match__season___matchday___home___away__get",
         "parameters": [
           {

@@ -77,6 +77,15 @@ L'impianto e' giusto: **il passato e' la prova, il presente e' il prodotto.**
 Regalare lo storico non regala niente di vendibile e costruisce l'unica cosa
 che ci fa scegliere — la fiducia. Va corretto un punto solo, il 3.2.
 
+### 3.0 Decisione del 2 dicembre 2026 — la linea passa per il MODELLO
+
+Sostituisce il taglio per tempo descritto sotto, che resta come storia della
+scelta. **Gratis**: il modello classico (le quote di apertura senza margine),
+su tutte le partite, anche quelle da giocare. **A pagamento**: il modello AI
+(LightGBM sulle statistiche, senza quote) sulle partite da giocare. Lo storico
+dell'AI resta gratuito, perche' e' la prova. Nel codice: `backend/api/routes.py`
+non filtra piu' le rotte del classico; filtra `/ml`, `/picks-ml`, `/ml-team`.
+
 ### 3.1 L'asse del taglio — dove passa la linea
 
 | asse | gratis | a pagamento | giudizio |

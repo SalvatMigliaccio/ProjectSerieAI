@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { api } from "../../api/client";
+import { useAuth } from "../../auth/AuthContext";
 import type { Absentee, FormAverages, FormWindow, MLMatch, MatchDetail, TeamForm } from "../../api/types";
 import { Eyebrow } from "../../components/Layout";
 import { ScreenHeader } from "../../components/ScreenHeader";
@@ -58,9 +59,7 @@ function Previsione({ detail }: { detail: MatchDetail }) {
   const { match, prediction } = detail;
   const giocata = match.goals_home !== null && match.goals_away !== null;
   if (!prediction) {
-    return giocata
-      ? <p className="state">Nessuna previsione registrata per questa partita.</p>
-      : <SoloAbbonati />;
+    return <p className="state">Nessuna previsione registrata per questa partita.</p>;
   }
 
   const esiti: Array<[string, number | null, string, string]> = [
@@ -140,7 +139,8 @@ const CONFRONTO: Array<[string, string]> = [
   ["gol-gol", "Gol"], ["no gol", "No gol"],
 ];
 
-function Confronto({ ai }: { ai: MLMatch | undefined }) {
+function Confronto({ ai, bloccato }: { ai: MLMatch | undefined; bloccato: boolean }) {
+  if (!ai && bloccato) return <SoloAbbonati />;
   if (!ai) {
     return (
       <p className="state">
@@ -360,6 +360,7 @@ export function Partita() {
     [matchday],
   );
   const aiPartita = ai.data?.matches.find((x) => x.home_team === casa && x.away_team === fuori);
+  const { can } = useAuth();
   const back = {
     to: valida ? `/dashboard?g=${matchday}` : "/dashboard",
     label: valida ? `Torna alla giornata ${matchday}` : "Torna alla giornata",
@@ -400,7 +401,7 @@ export function Partita() {
           <Eyebrow>modello classico e modello AI</Eyebrow>
           {ai.loading
             ? <Loading what="carico il modello AI…" />
-            : <Confronto ai={aiPartita} />}
+            : <Confronto ai={aiPartita} bloccato={!can("picks:read") && !giocata} />}
         </section>
 
         <section>

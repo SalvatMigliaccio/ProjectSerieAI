@@ -86,7 +86,7 @@ export function Giornata() {
   // manutenzione, non contenuto, e finiva in pagina come "Nessuna esecuzione
   // registrata di predict_round" — una frase che parla al manutentore e a un
   // cliente dice solo che qualcosa non va.
-  const { phase, can } = useAuth();
+  const { can } = useAuth();
   const operatore = can("system:manage");
   const status = useApi(
     () => (operatore ? api.status() : Promise.resolve(null)),
@@ -310,7 +310,7 @@ export function Giornata() {
                 label="griglia partite"
                 fallback={<p className="state">Griglia non disponibile.</p>}
               >
-                {modello === "ai" && !ai.loading && !ai.data && (
+                {modello === "ai" && can("picks:read") && !ai.loading && !ai.data && (
                   <p className="small faint">Il modello AI non ha ancora previsioni per questa giornata.</p>
                 )}
                 <MatchesGrid
@@ -362,7 +362,7 @@ export function Giornata() {
                 chi non e' entrato e' la giornata non ancora giocata, ed e'
                 l'unica cosa che manca. Dirlo dove il vuoto si vede evita sia
                 il banner che accompagna ogni schermata sia il silenzio. */}
-            {phase === "anonymous" && <SoloAbbonati />}
+            {modello === "ai" && !can("picks:read") && <SoloAbbonati />}
           </div>
 
           <aside>

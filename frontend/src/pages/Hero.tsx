@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import type { Match, Round, Scorer, StandingRow } from "../api/types";
+import type { MLRound, Match, Round, Scorer, StandingRow } from "../api/types";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { HowItWorks } from "../components/HowItWorks";
 import { MarketHitsPanel } from "../components/MarketHitsPanel";
@@ -10,6 +10,7 @@ import { Colophon, Eyebrow, Masthead } from "../components/Layout";
 import { StandingsPanel } from "../components/StandingsPanel";
 import { ErrorState, Skeleton } from "../components/States";
 import { useApi } from "../hooks/useApi";
+import { chiavePartita, conModelloAi } from "../lib/ai";
 import { localTime, num, prob, ratio } from "../lib/format";
 
 /**
@@ -238,8 +239,21 @@ export function Hero() {
   );
 
   const picks = useApi(() => api.picks(), []);
+  // IL MODELLO AI IN VETRINA (2 dicembre 2026): probabilita' e selezione delle
+  // card vengono dal LightGBM, il prodotto. Dove l'AI non ha la partita (una
+  // giornata su cui non ha girato, o una non giocata per chi non e' abbonato)
+  // resta il classico: meglio un numero dell'altro modello che una card vuota.
+  const ai = useApi<MLRound | null>(
+    () => (round ? api.ml(round.matchday) : Promise.resolve(null)),
+    [round?.matchday],
+  );
+  const picksAi = useApi(() => api.picksMl(), []);
+  const aiPerPartita = new Map((ai.data?.matches ?? []).map((m) => [chiavePartita(m), m]));
 
-  const list = matches.data ?? [];
+  const list = (matches.data ?? []).map((m) => {
+    const x = aiPerPartita.get(chiavePartita(m));
+    return x ? conModelloAi(m, x) : m;
+  });
   const head = list[0] ?? null;
   const cards = list.slice(0, 3);
 
@@ -248,9 +262,20 @@ export function Hero() {
   // e mostrare una lettura secondaria come se fosse la linea del progetto
   // sarebbe il modo piu' rapido di far misurare al track record una cosa e
   // raccontarne un'altra.
-  const selezioni = new Map(
+  const selezioniClassico = new Map(
     (picks.data?.with_min_odds ?? []).map((s) => [`${s.home_team}-${s.away_team}`, s]),
   );
+  const selezioniAi = new Map(
+    (picksAi.data?.with_min_odds ?? []).map((s) => [`${s.home_team}-${s.away_team}`, s]),
+  );
+  // Di chi e' la card: dell'AI se l'AI ha la partita, altrimenti del classico.
+  // Mai la selezione di un modello con l'etichetta dell'altro.
+  const selezione = (match: Match) => {
+    const k = `${match.home_team}-${match.away_team}`;
+    return aiPerPartita.has(chiavePartita(match))
+      ? { s: selezioniAi.get(k), ai: true }
+      : { s: selezioniClassico.get(k), ai: false };
+  };
 
   // Il titolo segue lo stato della giornata mostrata: finche' non e' chiusa,
   // "la scorsa giornata" e' semplicemente falso — le schede dicono "risultato
@@ -280,9 +305,10 @@ export function Hero() {
             </h1>
 
             <p className="hero__lead">
-              MatchPoint parte dalle quote di apertura, ne toglie il margine e ne
-              ricava le probabilità di ogni mercato. Ogni previsione è registrata
-              prima del calcio d'inizio, e l'errore è pubblico.
+              Il modello AI di MatchPoint è un LightGBM che analizza le statistiche
+              di ogni partita: xG, tiri e tiri in porta, pressing (PPDA), azioni
+              pericolose, punti attesi e la forma di ogni squadra. Ogni previsione
+              è registrata prima del calcio d'inizio, e l'errore è pubblico.
             </p>
 
             <Link className="cta" to="/dashboard">
@@ -506,22 +532,29 @@ export function Hero() {
 
                   <OddsRow match={match} compact />
 
-                  {/* La selezione del modello su questa partita. Probabilita' e
-                      QUOTA EQUA, cioe' il prezzo a valore atteso zero: serve a
-                      confrontarla con quella del tuo book, non a promettere un
-                      vantaggio che su 1140 partite fuori campione non esiste. */}
+                  {/* La selezione del modello AI su questa partita, con il suo esito.
+                      Indovinata: in evidenza, con il risultato accanto. Sbagliata:
+                      nessuna evidenza, resta il risultato (scelta del 2/12/2026).
+                      Probabilita' e QUOTA EQUA, il prezzo a valore atteso zero. */}
                   {(() => {
-                    const s = selezioni.get(`${match.home_team}-${match.away_team}`);
+                    const { s, ai: daAi } = selezione(match);
                     if (!s) return null;
-                    const esito =
-                      s.won === null ? "" : s.won ? " matchcard__pick--ok" : " matchcard__pick--ko";
+                    const presa = s.won === true;
                     return (
-                      <span className={`matchcard__pick${esito}`}>
-                        <span className="matchcard__pick-key">Selezione</span>
+                      <span className={`matchcard__pick${presa ? " matchcard__pick--ok" : ""}`}>
+                        <span className="matchcard__pick-key">
+                          {daAi ? "Selezione AI" : "Selezione"}
+                        </span>
                         <span className="matchcard__pick-val">{s.market_label}</span>
                         <span className="matchcard__pick-odds">
                           {prob(s.probability)} · quota equa {s.fair_odds.toFixed(2)}
                         </span>
+                        {presa && (
+                          <span className="matchcard__hit">
+                            <span aria-hidden="true">✓</span> Indovinata · finita{" "}
+                            {match.goals_home}–{match.goals_away}
+                          </span>
+                        )}
                       </span>
                     );
                   })()}
@@ -641,8 +674,8 @@ export function Hero() {
               <p>
                 Ogni previsione e' registrata prima del calcio d'inizio e non si
                 riscrive mai. Trovi l'RPS giornata per giornata, il confronto
-                con il mercato sulle stesse partite, e il metodo scritto per
-                intero: de-vigging di Shin sulle quote di apertura, matrice dei
+                fra il modello AI e il mercato sulle stesse partite, e il metodo
+                scritto per intero: LightGBM sulle statistiche, matrice dei
                 risultati esatti, walk-forward per giornata.
               </p>
               <ul className="audience__list">
@@ -680,11 +713,12 @@ export function Hero() {
             <div className="faq__item">
               <h3>Batte i bookmaker?</h3>
               <p>
-                No, e non lo nasconde. Il modello parte dalle loro quote: su 1140
-                partite fuori campione zero giocate su 3420 hanno valore atteso
-                positivo. Serve a leggere le probabilità, non a battere il banco.
-                Le selezioni vincono spesso perché sono le più probabili, e
-                quindi pagano poco: vincere spesso non vuol dire guadagnare.
+                No, e non lo nasconde. Il modello AI ricava le sue probabilità
+                dalle statistiche, senza guardare le quote: su 1140 partite fuori
+                campione sbaglia ancora un po' più del mercato. Serve a leggere le
+                partite, non a battere il banco. Le selezioni vincono spesso
+                perché sono le più probabili, e quindi pagano poco: vincere
+                spesso non vuol dire guadagnare.
               </p>
             </div>
             <div className="faq__item">

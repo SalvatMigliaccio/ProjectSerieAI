@@ -56,15 +56,11 @@ export function Skeleton({ width = "5rem" }: { width?: string }) {
  * quella mancanza si vede, senza promettere niente che i numeri non dicano.
  */
 export function SoloAbbonati() {
+  // Dal 2 dicembre 2026 il modello classico e' gratuito anche sulle partite da
+  // giocare; quello che si sblocca con l'accesso e' il modello AI.
   return (
     <div className="gate">
-      <p className="gate__title">La giornata in arrivo e' per chi ha un accesso.</p>
-      <p className="gate__body">
-        Tutto quello che si e' gia' giocato resta visibile a chiunque, con la
-        previsione registrata prima del calcio d'inizio e l'errore accanto: e'
-        la prova, ed e' pubblica. Le probabilita' della giornata non ancora
-        giocata si vedono entrando.
-      </p>
+      <p className="gate__title">Il modello AI sulle partite da giocare è riservato agli abbonati.</p>
       <a className="gate__cta" href="#/sign-in">
         Accedi
       </a>

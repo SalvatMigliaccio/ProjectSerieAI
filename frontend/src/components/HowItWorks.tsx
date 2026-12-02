@@ -70,16 +70,13 @@ function Glifo({ nome }: { nome: "dati" | "analisi" | "probabilita" | "scenari" 
  *  di quattro pastiglie con una parola sola, e riempiono la scheda invece di
  *  lasciarla mezza vuota. */
 const FONTI: Array<[string, string]> = [
-  ["Quote di apertura", "il venerdì"],
-  ["Copertura", "100% delle partite"],
-  ["Risultati", "13 stagioni"],
-  ["Forma", "medie mobili"],
-  ["xG e PPDA", "Understat"],
+  ["Partite", "13 stagioni, 5 campionati"],
+  ["xG, tiri, tiri in porta", "ogni partita"],
+  ["Pressing (PPDA)", "ogni partita"],
+  ["Azioni pericolose, punti attesi", "ogni partita"],
+  ["Forma delle squadre", "medie mobili"],
 ];
 
-/** Il margine del book e' gia' "somma meno uno": si mostra com'e', col segno. */
-const margine = (valore: number | null): string =>
-  valore === null ? "—" : `+${(valore * 100).toFixed(1)}%`;
 
 /** Percentuale e barra: la stessa forma della griglia in dashboard. */
 function Barra({
@@ -162,8 +159,8 @@ export function HowItWorks({ match }: { match: Match | null }) {
             </span>
             <h3>Raccogliamo i dati</h3>
             <p>
-              Le quote di apertura del venerdì, dodici stagioni di risultati e le
-              statistiche avanzate di ogni partita: xG, PPDA, forma delle squadre.
+              Tredici stagioni dei cinque grandi campionati e le statistiche
+              avanzate di ogni partita: xG, tiri, pressing, punti attesi.
             </p>
             <div className="step__demo">
               <div className="pipe">
@@ -182,10 +179,10 @@ export function HowItWorks({ match }: { match: Match | null }) {
               <span className="step__n">02</span>
               <span className="step__glyph"><Glifo nome="analisi" /></span>
             </span>
-            <h3>Analizziamo la partita</h3>
+            <h3>Il modello AI legge la partita</h3>
             <p>
-              Al prezzo del mercato togliamo il margine del book con il metodo di
-              Shin, e ne ricaviamo i gol attesi delle due squadre.
+              Un LightGBM confronta la forma recente delle due squadre e ne stima
+              i gol attesi. Non guarda le quote dei bookmaker.
             </p>
             {/* Il passaggio vero, con i numeri veri della stessa partita: il
                 prezzo del book, il margine che contiene, e i gol attesi che
@@ -194,19 +191,12 @@ export function HowItWorks({ match }: { match: Match | null }) {
             <div className="step__demo">
               <div className="pipe">
                 <span className="pipe__row">
-                  <span className="pipe__key">Quote</span>
-                  <span className="pipe__val">
-                    {fmtOdds(match?.odds_home ?? null)} · {fmtOdds(match?.odds_draw ?? null)} ·{" "}
-                    {fmtOdds(match?.odds_away ?? null)}
-                  </span>
-                </span>
-                <span className="pipe__row">
-                  <span className="pipe__key">Margine del book</span>
-                  <span className="pipe__val pipe__val--warn">{margine(match?.overround ?? null)}</span>
+                  <span className="pipe__key">Ingressi</span>
+                  <span className="pipe__val">xG · tiri · PPDA · punti attesi</span>
                 </span>
                 <span className="pipe__step">
                   <span className="pipe__line" aria-hidden="true" />
-                  de-vigging di Shin
+                  LightGBM
                   <span className="pipe__line" aria-hidden="true" />
                 </span>
                 <span className="pipe__row pipe__row--out">

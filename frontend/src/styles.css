@@ -1003,9 +1003,10 @@ h3 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0
 /* A partita giocata la selezione dice anche com'e' finita: stessa convenzione
    della griglia in dashboard, verde se e' uscita, corallo se no. */
 .matchcard__pick--ok { border-color: var(--line-strong); background: var(--ok-wash); }
+.matchcard__pick--ok { border-color: var(--ok); }
 .matchcard__pick--ok .matchcard__pick-val { color: var(--ok); }
-.matchcard__pick--ko { border-color: rgba(255, 123, 123, 0.35); background: var(--ko-wash); }
-.matchcard__pick--ko .matchcard__pick-val { color: var(--ko); }
+/* L'esito di una selezione indovinata: la riga che deve saltare all'occhio. */
+.matchcard__hit { margin-top: var(--s1); font-size: 0.8125rem; font-weight: 700; color: var(--ok); }
 
 .matchcard__cta {
   display: block; text-align: center;

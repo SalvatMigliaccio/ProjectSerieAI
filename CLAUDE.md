@@ -1415,6 +1415,15 @@ M5Set, M5MediaSemi e media_log_lambda sono passati da `experiments/modelli.py`
 a `models/ancorati.py`, copiati alla lettera (la produzione non puo' importare
 `experiments`); `experiments/modelli.py` li reimporta.
 
+### Gratis il classico, a pagamento l'AI — 2 dicembre 2026
+
+Decisione dell'utente: la linea fra gratis e a pagamento passa per il MODELLO,
+non piu' per la giornata. Il modello classico e' la versione gratuita, anche
+sulle partite da giocare; il modello AI sulle partite da giocare e' per chi ha
+`picks:read`. `docs/MODELLO_DI_BUSINESS.md`, sezione 3.0. La landing presenta
+il modello AI come prodotto, con i dati che usa DAVVERO: nessuna statistica
+va citata in pagina se il modello non la usa.
+
 ### Il test pre-registrato del blocco B e' partito — 27 novembre 2026
 
 `prediction/giorno_partita.py` (`goalmodel giorno-partita`, attivita'

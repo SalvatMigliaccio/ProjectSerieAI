@@ -68,8 +68,14 @@ log = logging.getLogger("api.routes")
 # WHY THE HISTORY IS FREE. Everything on it already happened: the result is in
 # the newspaper, and what the project adds is the prediction written before
 # kick-off next to it. That is the proof, and proof withheld convinces nobody
-# (`docs/MODELLO_DI_BUSINESS.md`, section 5). What is worth money is the round
-# that has not kicked off yet, and that is exactly what `picks:read` now gates.
+# (`docs/MODELLO_DI_BUSINESS.md`, section 5).
+#
+# THE LINE MOVED ON 2 DECEMBER 2026: IT IS THE MODEL, NOT THE ROUND. The
+# classic model (M1, the market's odds without the margin) is the FREE
+# version, upcoming round included: `/rounds`, `/matches`, `/match`, `/picks`
+# and `/selections` no longer filter. What `picks:read` gates is the AI model
+# (`/ml`, `/picks-ml`, `/ml-team`) on matches that have not been played; its
+# history stays free for the same reason as above.
 router = APIRouter(
     prefix="/api",
     dependencies=[Depends(require_permission("data:read"))],
@@ -211,14 +217,7 @@ def get_round(season: str, matchday: int, user: Viewer = None) -> list[dict]:
                     f"predictions. Rounds with predictions: "
                     f"{', '.join(map(str, known)) if known else 'none yet'}"),
         )
-    return only_played(matches, user)
-
-
-# What a match page shows of the match itself when the viewer may not see it.
-# A WHITELIST, for the reason `SELECTION_LISTS` gives: a field added to `Match`
-# tomorrow stays out of the free tier by default instead of leaking into it.
-PUBLIC_MATCH_FIELDS = ("season", "matchday", "kickoff_utc", "match_date",
-                       "home_team", "away_team", "status", "valid")
+    return matches
 
 
 @public.get("/match/{season}/{matchday}/{home}/{away}",
@@ -227,10 +226,10 @@ PUBLIC_MATCH_FIELDS = ("season", "matchday", "kickoff_utc", "match_date",
 def get_match_detail(season: str, matchday: int, home: str, away: str,
                      user: Viewer = None) -> dict:
     """
-    PUBLIC, BUT NOT ALL OF IT. Form and absentees are facts and anyone may read
-    them; the probabilities and the score distribution follow the same line as
-    the round (`only_played`): for a match the viewer may not see, `match`
-    keeps only `PUBLIC_MATCH_FIELDS` and `prediction` is null.
+    PUBLIC. Since 2 December 2026 the classic model is the free version, so
+    its probabilities and score distribution are served to anyone, upcoming
+    matches included. The AI model's numbers for this page come from `/ml`,
+    which keeps the paywall.
     """
     _known_season(season)
     matches = store.round_matches(season, matchday)
@@ -242,11 +241,8 @@ def get_match_detail(season: str, matchday: int, home: str, away: str,
             detail=f"no recorded prediction for {home}-{away} in round {matchday} "
                    f"of season '{season}'",
         )
-    visible = any(m is match for m in only_played(matches, user))
-    if not visible:
-        match = {k: match[k] for k in PUBLIC_MATCH_FIELDS if k in match}
     try:
-        return match_detail_mod.match_detail(match, with_prediction=visible)
+        return match_detail_mod.match_detail(match, with_prediction=True)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -267,10 +263,8 @@ def get_matches(
             status_code=404,
             detail=f"unknown status '{status}'. Valid values: {', '.join(VALID_STATUS)}",
         )
-    return only_played(
-        store.matches(season, team=team, status=status,
-                      date_from=date_from, date_to=date_to),
-        user)
+    return store.matches(season, team=team, status=status,
+                         date_from=date_from, date_to=date_to)
 
 
 @public.get("/track-record/{season}", response_model=schemas.TrackRecord,
@@ -358,7 +352,7 @@ def get_picks(season: str, matchday: int | None = Query(None, ge=1, le=38),
     dashboard advertised another.
     """
     _known_season(season)
-    return _visible(selections_mod.picks(season, matchday=matchday), user)
+    return selections_mod.picks(season, matchday=matchday)
 
 
 @public.get("/picks-ml/{season}", response_model=schemas.Picks,
@@ -401,10 +395,9 @@ def get_selections(
             detail=f"min_odds ({min_odds}) is above max_odds ({max_odds}): "
                    f"that band is empty",
         )
-    return _visible(
-        selections_mod.selections(
-            season, max_odds=max_odds, min_odds=min_odds, matchday=matchday),
-        user)
+    # The band is read on the classic model: free since 2 December 2026.
+    return selections_mod.selections(
+        season, max_odds=max_odds, min_odds=min_odds, matchday=matchday)
 
 
 @public.get("/ml/{season}/{matchday}", response_model=schemas.MLRound,
