@@ -189,3 +189,9 @@ timestamp_prediction,model_version,league,season,matchday,match_date,home_team,a
 2026-11-27T16:20:00Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,13,2026-11-29,Como,Juventus,1.5999,1.2231,0.46132,0.24662,0.29206,0.53601,0.56319,1.91,3.6,4.0,B365-fixtures
 2026-11-27T16:20:00Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,13,2026-11-30,Lecce,Atalanta,1.2671,1.6026,0.3024,0.24536,0.45223,0.54701,0.57371,4.2,3.6,1.85,B365-fixtures
 2026-11-27T16:20:00Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,13,2026-11-30,Cagliari,Milan,1.0367,1.7118,0.22892,0.23917,0.5319,0.51817,0.52886,5.0,3.75,1.7,B365-fixtures
+2026-11-30T06:59:07Z,M5 media 5 semi [BASE] · pre-gara,ITA-Serie A,2627,13,2026-11-30,Lecce,Atalanta,1.1355,1.9065,0.22408,0.22246,0.55346,0.58614,0.57787,4.2,3.6,1.85,B365-fixtures
+2026-11-30T06:59:07Z,M5 media 5 semi [BASE+GIOCATORI] · pre-gara,ITA-Serie A,2627,13,2026-11-30,Lecce,Atalanta,1.1345,1.9201,0.22198,0.22131,0.55671,0.58893,0.57896,4.2,3.6,1.85,B365-fixtures
+2026-11-30T06:59:07Z,M5 media 5 semi [BASE+GIOCATORI simmetrico] · pre-gara,ITA-Serie A,2627,13,2026-11-30,Lecce,Atalanta,1.1338,1.9234,0.22138,0.22102,0.5576,0.58952,0.57912,4.2,3.6,1.85,B365-fixtures
+2026-11-30T08:01:08Z,M5 media 5 semi [BASE] · pre-gara,ITA-Serie A,2627,13,2026-11-30,Cagliari,Milan,0.8872,1.8004,0.18199,0.22866,0.58935,0.50332,0.491,5.0,3.75,1.7,B365-fixtures
+2026-11-30T08:01:08Z,M5 media 5 semi [BASE+GIOCATORI] · pre-gara,ITA-Serie A,2627,13,2026-11-30,Cagliari,Milan,0.8854,1.7919,0.18261,0.22951,0.58788,0.5008,0.48955,5.0,3.75,1.7,B365-fixtures
+2026-11-30T08:01:08Z,M5 media 5 semi [BASE+GIOCATORI simmetrico] · pre-gara,ITA-Serie A,2627,13,2026-11-30,Cagliari,Milan,0.8828,1.7901,0.18224,0.22965,0.58811,0.49972,0.48848,5.0,3.75,1.7,B365-fixtures
