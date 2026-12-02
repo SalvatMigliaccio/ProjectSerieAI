@@ -1429,6 +1429,17 @@ venerdi' quelle di domenica e lunedi' sono spesso vuote (Sassuolo-Napoli,
 27/11) — una lista vuota sarebbe letta come "rosa al completo". Una partita si
 predice solo se lo snapshot e' di questa passata (< 2 ore) e la copre.
 
+**Giornata 13: solo 3 partite su 10 (28-30 novembre 2026).** WhoScored ha
+tenuto appese le passate per ore (la delle 10:00 del 28 non e' mai finita, una
+del 30 e' durata 11 ore): un captcha in headless, scatenato da una richiesta
+dell'intera settimana ogni due ore. Lo scheduler non avvia una passata nuova
+mentre la vecchia e' viva, quindi sabato e domenica sono andati persi, e una
+previsione dopo il fischio non si recupera. Corretto il 2 dicembre: si chiedono
+solo le partite delle 12 ore (`ingest --stage missing_turno --finestra-ore`),
+lo snapshot si aggiorna partita per partita e la freschezza si giudica per
+partita, timeout di 20 minuti sullo scaricamento, limite di un'ora
+sull'attivita'.
+
 A fine stagione: `[BASE+GIOCATORI simmetrico] − [BASE]` appaiato, la
 specifica scritta nella pre-registrazione. Le varianti V2 (xG+xA,
 lungodegenti) NON sono registrate: le loro colonne non si calcolano ancora

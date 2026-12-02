@@ -122,7 +122,15 @@ goalmodel giorno-partita --dry-run    # stampa senza scrivere
 
 `giorno-partita` lo lancia l'attivita' "AI_Naples giorno_partita"
 (`backend\scripts\giorno_partita.cmd`), ogni giorno dalle 9 ogni 2 ore per 13
-ore. Senza partite nelle 12 ore successive esce subito. Serve Chrome.
+ore, con un limite di un'ora per passata. Senza partite nelle 12 ore
+successive esce subito. Serve Chrome. Chiede a WhoScored SOLO le partite delle
+prossime 12 ore e interrompe lo scaricamento dopo 20 minuti: richieste piu'
+larghe ogni due ore fanno scattare un captcha che tiene appeso tutto per ore
+(successo dal 28 al 30 novembre 2026).
+
+```bash
+goalmodel ingest --stage missing_turno --finestra-ore 12   # quello che lancia giorno-partita
+```
 
 **Un comando per fase aggiorna tutto quello che la dashboard mostra** (dal 27
 ottobre 2026): registro, report, marcatori e M5. Resta fuori solo il deploy

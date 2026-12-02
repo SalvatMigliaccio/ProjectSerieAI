@@ -47,6 +47,7 @@ import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -928,17 +929,26 @@ COLONNE_ASSENTI_TURNO = ["league", "season", "home_team", "away_team", "date",
                          "downloaded_at"]
 
 
-def ingest_missing_turno(giorni: int = 8) -> pd.DataFrame:
+def ingest_missing_turno(giorni: int = 8, ore: float | None = None) -> pd.DataFrame:
     """
-    Gli assenti delle partite dei prossimi `giorni` giorni, per la scheda partita.
+    Gli assenti delle partite dei prossimi `giorni` giorni (o `ore` ore), per la
+    scheda partita e per `giorno_partita`.
+
+    AGGIORNATO PARTITA PER PARTITA (2 dicembre 2026). Le partite interrogate
+    sostituiscono le loro righe; quelle non interrogate restano con il loro
+    `downloaded_at`, e quelle gia' giocate escono. Prima il file si riscriveva
+    per intero: `giorno_partita`, che deve chiedere SOLO le partite delle
+    prossime ore, avrebbe cancellato le liste di tutte le altre. Chiedere
+    l'intera settimana ogni due ore, invece, e' cio' che il 28-30 novembre ha
+    fatto scattare WhoScored: passate appese per ore, partite perse.
 
     UNO SNAPSHOT, NON UN ARCHIVIO, e per questo un dato separato da
     `whoscored_missing`. La lista di una partita futura cambia fino al fischio:
     `ingest_missing` segna ogni partita interrogata come vista e non la
     riscarica piu', quindi scriverci il turno in arrivo congelerebbe la lista
     del venerdi' nello storico del blocco B, che e' fatto delle liste finali.
-    Qui il file si riscrive per intero a ogni lancio, con `downloaded_at`, come
-    lo snapshot delle quote.
+    Ogni riga porta il `downloaded_at` della SUA interrogazione: la freschezza
+    si giudica partita per partita, non sul file.
 
     SOLO LA LEGA DI PRODUZIONE e `no_cache`: senza, soccerdata riprende le
     pagine dalla cache e la lista resta quella della prima volta; con tutti i
@@ -961,13 +971,11 @@ def ingest_missing_turno(giorni: int = 8) -> pd.DataFrame:
     ws = sd.WhoScored(leagues=leghe, seasons=[stagione], headless=True, no_cache=True)
     sched = ws.read_schedule().reset_index()
     sched["date"] = pd.to_datetime(sched["date"], utc=True, errors="coerce")
-    turno = sched[(sched["date"] > adesso)
-                  & (sched["date"] <= adesso + pd.Timedelta(days=giorni))].copy()
+    finestra = pd.Timedelta(hours=ore) if ore is not None else pd.Timedelta(days=giorni)
+    turno = sched[(sched["date"] > adesso) & (sched["date"] <= adesso + finestra)].copy()
     if turno.empty:
-        log.info("nessuna partita nei prossimi %d giorni: snapshot assenti vuoto", giorni)
-        vuoto = pd.DataFrame(columns=COLONNE_ASSENTI_TURNO)
-        storage.scrivi("raw", "whoscored_missing_turno", vuoto)
-        return vuoto
+        log.info("nessuna partita nei prossimi %s: snapshot assenti invariato", finestra)
+        return pd.DataFrame(columns=COLONNE_ASSENTI_TURNO)
 
     ids = turno["game_id"].dropna().astype(int).tolist()
     miss = ws.read_missing_players(match_id=ids).reset_index()
@@ -1000,8 +1008,17 @@ def ingest_missing_turno(giorni: int = 8) -> pd.DataFrame:
         log.warning("assenti con squadra non riconosciuta, aggiungi a %s: %s",
                     config.TEAM_NAME_MAP.name, sorted(estranee["team"].unique()))
 
+    # Le partite NON interrogate restano com'erano, se non sono gia' giocate.
+    prima = storage.leggi_opzionale("raw", "whoscored_missing_turno")
+    if prima is not None and not prima.empty:
+        prima = prima.reindex(columns=COLONNE_ASSENTI_TURNO)
+        resta = (~prima["game_id"].astype(int).isin(partite["game_id"])
+                 & (pd.to_datetime(prima["date"], utc=True) > adesso))
+        out = pd.concat([prima[resta], out], ignore_index=True)
+
     storage.scrivi("raw", "whoscored_missing_turno", out)
-    log.info("assenti del turno: %d partite, %d assenti", len(partite), len(con_assente))
+    log.info("assenti del turno: %d partite interrogate, %d assenti; snapshot con %d partite",
+             len(partite), len(con_assente), out["game_id"].nunique())
     return out
 
 
@@ -1282,6 +1299,12 @@ def main() -> None:
              "snapshot gia' scaricato.",
     )
     parser.add_argument(
+        "--finestra-ore", type=float, dest="finestra_ore",
+        help="solo per --stage missing_turno: interroga le partite delle "
+             "prossime N ore invece della settimana. Lo usa `giorno-partita`, "
+             "che gira ogni due ore e non deve martellare WhoScored.",
+    )
+    parser.add_argument(
         "--parallel", dest="parallelo", action=argparse.BooleanOptionalAction,
         default=True,
         help="esegue insieme gli stage che contattano host DIVERSI "
@@ -1298,6 +1321,10 @@ def main() -> None:
         # priorita' solo perche' e' stato scritto in quell'ordine.
         chiesti = set(args.stage)
         stages = [s for s in ORDER if s in chiesti]
+
+    if args.finestra_ore is not None:
+        # Solo in questo processo, che esegue gli stage chiesti e termina.
+        STAGES["missing_turno"] = partial(ingest_missing_turno, ore=args.finestra_ore)
 
     esiti = esegui(stages, parallelo=args.parallelo,
                    fixtures_file=args.fixtures_file)

@@ -246,7 +246,11 @@ def lancia_assenti() -> int:
     log.info("--- [assenti] ingest --stage missing_turno")
     try:
         # Lista fissa: sys.executable, un modulo costante, argomenti costanti.
-        return subprocess.run(comando, check=False).returncode  # noqa: S603
+        # Tempo massimo: WhoScored puo' restare appeso per ore (28/11/2026).
+        return subprocess.run(comando, check=False, timeout=30 * 60).returncode  # noqa: S603
+    except subprocess.TimeoutExpired:
+        log.warning("assenti non aggiornati: WhoScored oltre 30 minuti, interrotto")
+        return -2
     except OSError as exc:
         log.warning("assenti non aggiornati: %s", exc)
         return -1

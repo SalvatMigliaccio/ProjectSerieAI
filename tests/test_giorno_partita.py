@@ -55,8 +55,20 @@ def _fixtures() -> pd.DataFrame:
 def test_a_stale_snapshot_is_not_used(monkeypatch) -> None:
     vecchio = _snap(ADESSO - pd.Timedelta(days=2))
     monkeypatch.setattr(storage, "leggi_opzionale", lambda *a, **k: vecchio)
-    coperte, snap = gp.coperte_dallo_snapshot(_fixtures(), ADESSO)
-    assert coperte.empty and snap is None
+    coperte, _ = gp.coperte_dallo_snapshot(_fixtures(), ADESSO)
+    assert coperte.empty
+
+
+def test_freshness_is_judged_per_match_not_per_file(monkeypatch) -> None:
+    """
+    The snapshot is updated match by match: Friday's list for Roma-Monza next
+    to a fresh one for Sassuolo-Napoli must not pass because the FILE is new.
+    """
+    misto = _snap(ADESSO - pd.Timedelta(minutes=20))
+    misto.loc[misto["home_team"] == "Roma", "downloaded_at"] = ADESSO - pd.Timedelta(days=2)
+    monkeypatch.setattr(storage, "leggi_opzionale", lambda *a, **k: misto)
+    coperte, _ = gp.coperte_dallo_snapshot(_fixtures(), ADESSO)
+    assert set(coperte["home_team"]) == {"Sassuolo"}
 
 
 def test_only_covered_matches_are_predicted(monkeypatch) -> None:
@@ -76,3 +88,22 @@ def test_the_three_versions_have_distinct_names_and_the_right_spec() -> None:
     assert simmetrico.sets == ("BASE", "GIOCATORI")
     assert all(m.togli == gp.SIMMETRICO for m in simmetrico.modelli)
     assert versioni[0].sets == ("BASE",)
+
+
+def test_the_absentee_download_has_a_time_limit(monkeypatch) -> None:
+    """
+    28-30 November 2026: WhoScored kept passes hanging for eleven hours and the
+    scheduler starts no new instance while one is alive. A hang must end.
+    """
+    import subprocess
+
+    visti = {}
+
+    def appeso(comando, check, timeout):
+        visti["comando"], visti["timeout"] = comando, timeout
+        raise subprocess.TimeoutExpired(comando, timeout)
+
+    monkeypatch.setattr(gp.subprocess, "run", appeso)
+    assert gp.aggiorna_snapshot() == -2
+    assert visti["timeout"] == gp.TIMEOUT_ASSENTI_MIN * 60
+    assert "--finestra-ore" in visti["comando"], "only the matches in the window"

@@ -64,6 +64,12 @@ FINESTRA_ORE = 12
 # Lo snapshot vale per questa passata solo se e' stato scaricato da poco: se il
 # download e' fallito, quello vecchio (magari del venerdi') non va usato.
 SNAPSHOT_MAX_ORE = 2
+# Oltre questo tempo lo scaricamento degli assenti si interrompe. Misurato il
+# 27/11: 4 minuti per una giornata intera; dal 28 al 30 novembre, con una
+# richiesta ogni due ore, WhoScored ha tenuto appese le passate per 11 ore e
+# oltre (un captcha a cui in headless nessuno risponde), e lo scheduler non
+# avvia una passata nuova finche' la vecchia e' viva: sette partite perse.
+TIMEOUT_ASSENTI_MIN = 20
 SUFFISSO = " · pre-gara"
 SIMMETRICO = ("home_quota_minuti_assenti", "away_quota_minuti_assenti")
 
@@ -82,12 +88,24 @@ def modelli() -> list[M5MediaSemi]:
 
 
 def aggiorna_snapshot() -> int:
-    """Gli assenti, in un processo a parte: Selenium non deve far cadere questo."""
-    comando = [sys.executable, "-m", "goalmodel.ingest", "--stage", "missing_turno"]
-    log.info("--- assenti: ingest --stage missing_turno")
+    """
+    Gli assenti delle sole partite in finestra, in un processo a parte e con un
+    tempo massimo: Selenium non deve ne' far cadere ne' tenere appeso questo.
+    """
+    comando = [sys.executable, "-m", "goalmodel.ingest", "--stage", "missing_turno",
+               "--finestra-ore", str(FINESTRA_ORE)]
+    log.info("--- assenti: ingest --stage missing_turno --finestra-ore %d", FINESTRA_ORE)
     try:
-        # Lista fissa: sys.executable, un modulo costante, argomenti costanti.
-        return subprocess.run(comando, check=False).returncode  # noqa: S603
+        # Lista fissa: sys.executable, un modulo costante, un intero nostro.
+        return subprocess.run(comando, check=False,  # noqa: S603
+                              timeout=TIMEOUT_ASSENTI_MIN * 60).returncode
+    except subprocess.TimeoutExpired:
+        # Il processo figlio e' terminato; un Chrome orfano puo' restare, ma
+        # non blocca le passate successive. Lo snapshot resta quello di prima,
+        # e le partite che non ha rinfrescato non si predicono (sotto).
+        log.warning("assenti non aggiornati: WhoScored oltre %d minuti, interrotto",
+                    TIMEOUT_ASSENTI_MIN)
+        return -2
     except OSError as exc:
         log.warning("assenti non aggiornati: %s", exc)
         return -1
@@ -101,22 +119,27 @@ def partite_in_finestra(now: pd.Timestamp) -> pd.DataFrame:
 
 def coperte_dallo_snapshot(fixtures: pd.DataFrame, now: pd.Timestamp
                            ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
-    """Le partite che lo snapshot DI QUESTA PASSATA copre, e lo snapshot stesso."""
+    """
+    Le partite la cui lista e' stata scaricata DA QUESTA PASSATA, e lo snapshot.
+
+    La freschezza si giudica PER PARTITA: lo snapshot si aggiorna partita per
+    partita, e una lista del venerdi' accanto a una fresca non deve passare
+    perche' il file, nel suo insieme, e' recente.
+    """
     snap = storage.leggi_opzionale("raw", "whoscored_missing_turno")
     if snap is None or snap.empty:
         log.warning("nessuno snapshot degli assenti: niente da predire")
         return fixtures.iloc[0:0], None
-    scaricato = pd.to_datetime(snap["downloaded_at"], utc=True).max()
-    if scaricato < now - pd.Timedelta(hours=SNAPSHOT_MAX_ORE):
-        log.warning("snapshot degli assenti del %s, troppo vecchio: non si usa", scaricato)
-        return fixtures.iloc[0:0], None
     snap["season"] = snap["season"].astype(str)
-    chiavi = snap[KEYS].drop_duplicates()
-    coperte = fixtures.merge(chiavi, on=KEYS, how="inner")
+    snap["_scaricato"] = pd.to_datetime(snap["downloaded_at"], utc=True)
+    fresche = (snap[snap["_scaricato"] >= now - pd.Timedelta(hours=SNAPSHOT_MAX_ORE)]
+               [KEYS].drop_duplicates())
+    coperte = fixtures.merge(fresche, on=KEYS, how="inner")
     fuori = len(fixtures) - len(coperte)
     if fuori:
-        log.warning("%d partite in finestra non coperte dallo snapshot: saltate", fuori)
-    return coperte, snap
+        log.warning("%d partite in finestra senza una lista fresca degli assenti: saltate",
+                    fuori)
+    return coperte, snap.drop(columns="_scaricato")
 
 
 def feature_future(played: pd.DataFrame, fixtures: pd.DataFrame,
@@ -176,7 +199,7 @@ def run(dry_run: bool = False, ingest: bool = True) -> int:
 
     for modello in da_fare:
         modello.fit(train)
-        preds, saltate = predict.predict_fixtures(fixtures, feats, played_all, modello)
+        preds, _ = predict.predict_fixtures(fixtures, feats, played_all, modello)
         if preds.empty:
             log.warning("%s: nessuna partita con quote", modello.name)
             continue
