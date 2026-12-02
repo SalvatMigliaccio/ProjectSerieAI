@@ -1415,6 +1415,23 @@ M5Set, M5MediaSemi e media_log_lambda sono passati da `experiments/modelli.py`
 a `models/ancorati.py`, copiati alla lettera (la produzione non puo' importare
 `experiments`); `experiments/modelli.py` li reimporta.
 
+### Il blocco giocatori NON migliora il modello AI libero — 2 dicembre 2026
+
+`python -m goalmodel.experiments.ai_libero_giocatori`, regole scritte prima:
+lo stesso `PoissonGBM(use_market=False)` con e senza le nove colonne di
+GIOCATORI, walk-forward per giornata sul test (5256 partite dei Big 5).
+
+| confronto | differenza | IC 95% |
+|---|---|---|
+| **con giocatori − senza** | **-0.00002** | **[-0.00027, +0.00023]** |
+| idem, sola Serie A (post-hoc, dove le assenze esistono) | -0.0002 | [-0.00087, +0.00048] |
+| AI libero − mercato | +0.0046 | [+0.0033, +0.0060] |
+
+Nullo anche dove le assenze ci sono: **il blocco resta fuori dal modello AI**,
+e la landing NON cita infortuni ne' prestazioni dei giocatori. L'utente li
+voleva in pagina; la regola e' che una statistica si cita solo se il modello
+la usa. Nemmeno l'xGOT: non c'e' una fonte.
+
 ### Gratis il classico, a pagamento l'AI — 2 dicembre 2026
 
 Decisione dell'utente: la linea fra gratis e a pagamento passa per il MODELLO,

@@ -85,7 +85,9 @@ function SectionLink({
 const SEZIONI: ReadonlyArray<{ elemento: string; voce: string }> = [
   { elemento: "come-funziona", voce: "come-funziona" },
   { elemento: "statistiche", voce: "partite" },
-  { elemento: "per-chi", voce: "per-chi" },
+  { elemento: "indovinati", voce: "risultati" },
+  // "Per chi e'" non ha una voce sua: resta accesa "Risultati" fino alle FAQ.
+  { elemento: "per-chi", voce: "risultati" },
   { elemento: "faq", voce: "faq" },
 ];
 
@@ -202,27 +204,11 @@ function SkipLink() {
  * says "Accedi" for a moment and then flips to "Esci" is a flicker on every
  * reload, and it reads as the account dropping out by itself.
  */
-function AccountLink() {
-  const { phase, user } = useAuth();
-
-  if (phase === "checking") return null;
-  if (phase === "anonymous") return <Link to="/sign-in">Accedi</Link>;
-
-  // PORTA ALL'AREA ACCOUNT, non esegue l'uscita. Un solo elemento in testata
-  // che disconnette al primo clic e' un'azione distruttiva senza conferma nel
-  // posto dove si clicca per sbaglio; e non lasciava nessun punto in cui
-  // cambiare la password o vedere le sessioni aperte.
-  return (
-    <NavLink className="nav__account" to="/account" title={user?.email}>
-      Account
-    </NavLink>
-  );
-}
-
 export function Masthead({ current }: { current: "hero" | "dashboard" }) {
   // Si guarda il percorso e non `current`: account e accesso passano "hero"
   // pur non essendo la landing, e li' nessuna sezione e' "quella che leggi".
   const { pathname } = useLocation();
+  const { phase, user } = useAuth();
   const attiva = useSezioneAttiva(pathname === "/");
 
   // SU TELEFONO IL MENU SCORRE DI LATO, e la voce accesa puo' stare fuori
@@ -262,32 +248,38 @@ export function Masthead({ current }: { current: "hero" | "dashboard" }) {
           </span>
         </Link>
 
-        <nav className="nav" ref={menu}>
+        {/* QUATTRO VOCI, NELL'ORDINE DELLA PAGINA (2 dicembre 2026). Prima
+            erano sei, due delle quali ("Statistiche" e "Partite") portavano
+            quasi nello stesso punto, "Home" sulla home, e il prodotto — il
+            modello AI — non compariva da nessuna parte. */}
+        <nav className="nav" ref={menu} aria-label="Sezioni">
           <Link to="/" className={attiva === "home" ? "on" : undefined}
             aria-current={pathname === "/" ? "page" : undefined}>
             Home
           </Link>
-          <SectionLink id="come-funziona" on={attiva === "come-funziona"}>Come funziona</SectionLink>
-          <SectionLink id="statistiche">Statistiche</SectionLink>
-          <SectionLink id="partite" on={attiva === "partite"}>Partite</SectionLink>
-          <SectionLink id="per-chi" on={attiva === "per-chi"}>Per chi e'</SectionLink>
+          <SectionLink id="come-funziona" on={attiva === "come-funziona"}>Modello AI</SectionLink>
+          <SectionLink id="statistiche" on={attiva === "partite"}>Partite</SectionLink>
+          <SectionLink id="indovinati" on={attiva === "risultati"}>Risultati</SectionLink>
           <SectionLink id="faq" on={attiva === "faq"}>FAQ</SectionLink>
-          <AccountLink />
         </nav>
 
-        {/* L'angolo in alto a destra e' il posto dell'azione, non di un dato:
-            una data li' e' informazione che nessuno cerca in quel punto, e la
-            stessa informazione e' gia' nel piede della pagina. */}
-        <Link className="nav-cta" to="/dashboard"
-          aria-current={current === "dashboard" ? "page" : undefined}>
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-            <rect x="3" y="3" width="7" height="9" rx="1.5" />
-            <rect x="14" y="3" width="7" height="5" rx="1.5" />
-            <rect x="14" y="12" width="7" height="9" rx="1.5" />
-            <rect x="3" y="16" width="7" height="5" rx="1.5" />
-          </svg>
-          Dashboard
-        </Link>
+        {/* A destra le azioni: l'accesso, e un solo bottone pieno. */}
+        {/* Prima dell'accesso un solo bottone, "Login". Dopo, Dashboard e
+            Account: due destinazioni che hanno senso solo a chi e' entrato. */}
+        <div className="masthead__azioni">
+          {phase === "anonymous" && (
+            <Link className="nav-cta" to="/sign-in">Login</Link>
+          )}
+          {phase === "authenticated" && (
+            <>
+              <NavLink className="nav-accedi" to="/account" title={user?.email}>Account</NavLink>
+              <Link className="nav-cta" to="/dashboard"
+                aria-current={current === "dashboard" ? "page" : undefined}>
+                Dashboard
+              </Link>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );
