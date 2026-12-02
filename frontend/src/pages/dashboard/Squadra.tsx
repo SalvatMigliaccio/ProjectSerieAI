@@ -34,7 +34,6 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { EmptyState, ErrorState, Loading } from "../../components/States";
 import { useApi } from "../../hooks/useApi";
 import { chiavePartita, conModelloAi } from "../../lib/ai";
-import { num } from "../../lib/format";
 
 
 function Partite({ team, modello }: { team: string; modello: Modello }) {
@@ -68,33 +67,18 @@ function Partite({ team, modello }: { team: string; modello: Modello }) {
   }
 
   let righe: Match[] = partite.data;
-  let nota: string;
+  let vuota = false;
   if (modello === "ai") {
     const perPartita = new Map((ai.data ?? []).map((m) => [chiavePartita(m), m]));
     righe = partite.data.map((m) => conModelloAi(m, perPartita.get(chiavePartita(m))));
-    const giornate = [...new Set((ai.data ?? []).map((m) => m.matchday))].sort((x, y) => x - y);
-    nota = giornate.length
-      ? `Modello AI (LightGBM sui soli dati di gioco, senza quote). Ha girato sulle giornate ${giornate.join(", ")}; sulle altre le celle restano vuote. Sul test set sbaglia più del mercato, ma è un'opinione indipendente.`
-      : "Il modello AI non ha ancora girato su nessuna partita di questa squadra.";
-  } else {
-    nota = "Modello classico: le quote di apertura senza il margine del book. È quello del track record.";
+    vuota = (ai.data ?? []).length === 0;
   }
 
   return (
     <>
-      <p className="squadra-nota">
-        <span className={`squadra-nota__tag squadra-nota__tag--${modello}`}>
-          {modello === "ai" ? "Modello AI" : "Modello classico"}
-        </span>
-        {nota}
-        {picks.data && (
-          <>
-            {" "}La cella accesa è la selezione del modello, la più probabile fra quelle che
-            pagano almeno {num(picks.data.min_odds, 2)}; se il mercato non ha una colonna,
-            compare sotto i nomi delle squadre.
-          </>
-        )}
-      </p>
+      {vuota && (
+        <p className="small faint">Il modello AI non ha ancora previsioni per questa squadra.</p>
+      )}
       <MatchesGrid
         matches={righe}
         market="all"

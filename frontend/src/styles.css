@@ -4,10 +4,11 @@
    tablet inclinato in 3D, pallino che pulsa e pulsanti a pillola. Superfici
    piatte color grafite separate da linee da 1px, ombre neutre e corte.
 
-   TIPOGRAFIA. IBM Plex Sans per titoli e testo, IBM Plex Mono per i numeri
-   (probabilita', quote, punteggi, conteggi): in una colonna di percentuali
-   ogni cifra larga uguale si confronta senza leggere. Le regole sono in fondo
-   al foglio, alla voce "numeri: monospaziato".
+   TIPOGRAFIA. IBM Plex Sans per tutto. I numeri (probabilita', quote,
+   punteggi, conteggi) hanno cifre TABULARI, larghe uguale, cosi' una colonna
+   di percentuali si confronta senza leggere; niente monospace, che dava alle
+   tabelle un'aria da terminale (2 dicembre 2026). Le regole sono in fondo al
+   foglio, alla voce "numeri: cifre tabulari".
 
    IL COLORE PORTA SIGNIFICATO
      verde    = l'UNICO accento: azione principale, cosa e' selezionato,
@@ -67,7 +68,10 @@
      solo se ogni cifra occupa lo stesso spazio. */
   --display: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --text: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* Dal 2 dicembre 2026 i numeri usano lo stesso carattere del testo, con
+     cifre tabulari (`.num`): il monospace dava alle tabelle un'aria da
+     terminale. La variabile resta perche' la usano parecchie regole. */
+  --mono: var(--text);
 
   --s1: 0.25rem;
   --s2: 0.5rem;
@@ -615,12 +619,11 @@ html { scroll-padding-top: 104px; }
   display: flex; align-items: center; justify-content: flex-end;
   height: 100%; max-width: 100%; padding-right: 7px;
   border-radius: 6px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--mint) 22%, transparent), color-mix(in srgb, var(--mint) 45%, transparent));
+  background: color-mix(in srgb, var(--mint) 35%, transparent);
   transition: width 600ms cubic-bezier(.2, .8, .2, 1);
 }
 .fbar--primo .fbar__fill {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--mint) 55%, transparent), var(--mint));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--mint) 35%, transparent);
+  background: var(--mint);
 }
 .fbar__valore {
   font-family: var(--display); font-size: 0.75rem; font-weight: 700;
@@ -1865,9 +1868,8 @@ table.grid tbody tr:hover td { background: rgba(255, 255, 255, 0.02); }
 
 .skeleton {
   display: inline-block; height: 1em; border-radius: 4px;
-  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
+  background: var(--surface-2);
+  animation: pulsa 1.6s ease-in-out infinite;
 }
 
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -3302,18 +3304,6 @@ table.grid tbody tr:hover td { background: rgba(255, 255, 255, 0.02); }
 .fav-panel__record dt { color: var(--muted); }
 .fav-panel__record dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* Quale modello sta mostrando la griglia di "La mia squadra". */
-.squadra-nota {
-  margin: var(--s5) 0 var(--s4); padding: var(--s3) var(--s4);
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
-  color: var(--muted); font-size: 0.875rem; line-height: 1.55; max-width: none;
-}
-.squadra-nota__tag {
-  display: inline-block; margin-right: var(--s2); padding: 1px var(--s2); border-radius: 999px;
-  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em;
-}
-.squadra-nota__tag--classico { background: var(--idle-wash); color: var(--fg); }
-.squadra-nota__tag--ai { background: var(--mint-wash); color: var(--mint); }
 .squadra-modelli { margin: 0; }
 /* In Giornata il selettore del modello sta in testa ai filtri di mercato:
    una riga sola, separata da un filo, perche' sono due scelte diverse. */
@@ -3387,10 +3377,10 @@ table.grid tbody tr:hover td { background: rgba(255, 255, 255, 0.02); }
   .fixture__time { grid-column: 1 / -1; }
 }
 
-/* --- numeri: monospaziato (refactor sobrio) ---------------------------------
-   Probabilita', quote, conteggi e punteggi: ogni cifra larga uguale, cosi'
-   una colonna di percentuali si allinea da sola e "48%" sotto "52%" si
-   confronta senza leggere. Il testo resta in Plex Sans. */
+/* --- numeri: cifre tabulari --------------------------------------------------
+   Probabilita', quote, conteggi e punteggi: stesso carattere del testo, ma
+   ogni cifra larga uguale, cosi' una colonna di percentuali si allinea da
+   sola e "48%" sotto "52%" si confronta senza leggere. */
 .num, .pick__pct, .pick__odds, .picks__odds, .score-chip, .std__table td.right,
 .pron-stat__value, .pron-chip__nums, .fav-panel__probs td, .fav-panel__record dd,
 .dash-chip__value, .sessione__meta, .fixture__time, .round-chip strong,
@@ -3959,3 +3949,6 @@ p.adm-card { margin-top: var(--s5); }
 .pp-su { color: var(--mint); }
 .pp-giu { color: var(--ko); }
 @media (prefers-reduced-motion: reduce) { .match-cell__link::after { transition: none; } }
+
+@keyframes pulsa { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

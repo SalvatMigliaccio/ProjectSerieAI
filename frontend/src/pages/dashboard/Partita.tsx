@@ -140,7 +140,7 @@ const CONFRONTO: Array<[string, string]> = [
   ["gol-gol", "Gol"], ["no gol", "No gol"],
 ];
 
-function Confronto({ ai, certificata }: { ai: MLMatch | undefined; certificata: boolean }) {
+function Confronto({ ai }: { ai: MLMatch | undefined }) {
   if (!ai) {
     return (
       <p className="state">
@@ -188,12 +188,6 @@ function Confronto({ ai, certificata }: { ai: MLMatch | undefined; certificata: 
           })}
         </tbody>
       </table>
-      <p className="tr__note">
-        Il classico sono le quote di apertura senza margine; l'AI guarda solo i
-        dati di gioco delle squadre, senza quote. In grassetto l'esito che l'AI
-        ritiene più probabile per ogni mercato.
-        {certificata && " Previsione AI registrata prima del fischio: conta nel suo track record."}
-      </p>
     </div>
   );
 }
@@ -205,7 +199,6 @@ function TiriAngoli({ detail }: { detail: MatchDetail }) {
   if (!righe || righe.length === 0) {
     return <p className="state">Nessun dato su tiri e angoli per questa partita.</p>;
   }
-  const previste = righe.some((r) => r.source === "model");
   return (
     <div className="tr">
       <table className="std__table pp-table">
@@ -228,11 +221,6 @@ function TiriAngoli({ detail }: { detail: MatchDetail }) {
           ))}
         </tbody>
       </table>
-      <p className="tr__note">
-        {previste
-          ? "Valori attesi per la partita da un modello a parte, misurato contro le medie delle squadre. Non fa parte del track record."
-          : "Medie delle ultime partite: il modello per tiri e angoli non ha battuto queste medie, quindi qui non c'è una previsione."}
-      </p>
     </div>
   );
 }
@@ -309,10 +297,7 @@ function Forma({ casa, fuori }: { casa: TeamForm; fuori: TeamForm }) {
           ))}
         </tbody>
       </table>
-      <p className="tr__note">
-        Partite di campionato prima di questa, anche a cavallo di due stagioni
-        {fino.length > 0 && <>; dati fino al {fino.join(" e al ")}</>}.
-      </p>
+      {fino.length > 0 && <p className="tr__note">Dati fino al {fino.join(" e al ")}.</p>}
     </div>
   );
 }
@@ -415,7 +400,7 @@ export function Partita() {
           <Eyebrow>modello classico e modello AI</Eyebrow>
           {ai.loading
             ? <Loading what="carico il modello AI…" />
-            : <Confronto ai={aiPartita} certificata={ai.data?.certified ?? false} />}
+            : <Confronto ai={aiPartita} />}
         </section>
 
         <section>
@@ -433,7 +418,6 @@ export function Partita() {
           <Assenti detail={d} />
         </section>
 
-        <p className="small faint">{d.context_note}</p>
       </div>
     </>
   );

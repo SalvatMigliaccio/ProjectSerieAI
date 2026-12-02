@@ -310,18 +310,9 @@ export function Giornata() {
                 label="griglia partite"
                 fallback={<p className="state">Griglia non disponibile.</p>}
               >
-                <p className="squadra-nota">
-                  <span className={`squadra-nota__tag squadra-nota__tag--${modello}`}>
-                    {modello === "ai" ? "Modello AI" : "Modello classico"}
-                  </span>
-                  {modello === "ai"
-                    ? ai.data
-                      ? "LightGBM sui soli dati di gioco, senza quote: un'opinione indipendente dal mercato. Previsione registrata prima del fischio, nel track record del modello AI."
-                      : ai.loading
-                        ? "Carico il modello AI…"
-                        : "Il modello AI non ha ancora girato su questa giornata: le celle restano vuote."
-                    : "Le quote di apertura senza il margine del book. Track record ufficiale del modello classico."}
-                </p>
+                {modello === "ai" && !ai.loading && !ai.data && (
+                  <p className="small faint">Il modello AI non ha ancora previsioni per questa giornata.</p>
+                )}
                 <MatchesGrid
                   matches={righeGriglia}
                   market={market}
