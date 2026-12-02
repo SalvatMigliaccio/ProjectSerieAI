@@ -50,7 +50,7 @@ from datetime import UTC, datetime
 
 import pandas as pd
 
-from .. import config, data, storage
+from .. import config, data, registro, storage
 from ..features import players
 from ..features.dataset import load_dataset
 from ..models.ancorati import M5MediaSemi
@@ -146,6 +146,15 @@ def run(dry_run: bool = False, ingest: bool = True) -> int:
     if not da_fare:
         log.info("tutte le %d partite in finestra sono gia' registrate", len(fixtures))
         return 0
+
+    # Qui e non prima: senza niente da scrivere un database spento non e'
+    # un errore di questo comando, che gira ogni due ore.
+    if not dry_run:
+        try:
+            registro.controlla_database()
+        except registro.DatabaseIrraggiungibile as exc:
+            log.error("%s", exc)
+            return 1
 
     if ingest:
         aggiorna_snapshot()

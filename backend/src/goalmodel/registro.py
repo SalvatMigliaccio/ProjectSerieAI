@@ -102,6 +102,47 @@ def su_file() -> bool:
     return modalita() in ("parquet", "doppio")
 
 
+class DatabaseIrraggiungibile(RuntimeError):
+    """Postgres non risponde, e la modalita' dice che il registro ci deve andare."""
+
+
+def _non_raggiunto(exc: BaseException) -> bool:
+    """Un errore di connessione, non una regola del registro ne' un bug."""
+    import psycopg
+    return isinstance(exc, (psycopg.OperationalError, OSError))
+
+
+def controlla_database() -> None:
+    """
+    Solleva `DatabaseIrraggiungibile` se il registro va in Postgres e Postgres
+    non risponde. Si chiama PRIMA di scrivere, all'inizio di ogni comando che
+    scrive nel track record.
+
+    PERCHE' FERMARSI ANCHE IN `doppio`. Dal 27 novembre al 2 dicembre 2026 il
+    container del database e' rimasto spento: `doppio` scriveva il CSV e
+    metteva l'errore di Postgres nel log, dove nessuno lo ha letto. Il danno
+    non si ripara: una previsione ha ora e calcio d'inizio nel passato, il
+    database la rifiuta, e l'import dello storico e' chiuso dalla prima riga
+    `live`. Sei previsioni pre-gara sono rimaste solo su file. Fermarsi costa
+    un rilancio; proseguire costa una riga che non entrera' mai.
+    """
+    if not su_db():
+        return
+    from . import pg
+    try:
+        with _connessione() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1")
+    except pg.errori_db() as exc:
+        if not _non_raggiunto(exc):
+            raise
+        raise DatabaseIrraggiungibile(
+            f"Postgres non risponde ({str(exc).splitlines()[0] if str(exc) else type(exc).__name__}) "
+            f"e GOALMODEL_STORAGE={modalita()} vuole il registro anche li'. Non scrivo niente: "
+            f"una previsione registrata solo su file non entra piu' nel database. "
+            f"Avvia il database (in locale: 'docker compose up -d db') e rilancia."
+        ) from exc
+
+
 def su_db() -> bool:
     return modalita() in ("doppio", "postgres")
 
@@ -431,6 +472,9 @@ def archivia_giornata(d: pd.DataFrame, season: str, matchday: int,
     ricontrolla da solo: l'archivio e' append-only e unico per partita.
     """
     _vietato()
+    # Prima il database, poi il file: lo stato CHIUSA in `doppio` e' il file,
+    # e una giornata chiusa solo li' non si riproverebbe piu' da sola.
+    controlla_database()
     if su_file():
         cartella = cartella or CARTELLA_GIORNATE
         cartella.mkdir(parents=True, exist_ok=True)

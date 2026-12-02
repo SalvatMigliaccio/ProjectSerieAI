@@ -48,7 +48,7 @@ import webbrowser
 import numpy as np
 import pandas as pd
 
-from .. import config
+from .. import config, registro
 from ..reporting import report as report_mod
 from ..reporting.report import quando, selezioni
 from . import predict as predict_mod
@@ -184,6 +184,17 @@ def run(matchday: int | None = None, dry_run: bool = False,
     rounds.silenzia(verbose)
     adesso = pd.Timestamp.now(tz="UTC")
     rounds.titolo(f"PREDIZIONE DI UNA GIORNATA  |  {quando(adesso)}  (ora italiana)")
+
+    # Prima di dieci minuti di dati e modelli: se il registro non si puo'
+    # scrivere dove la modalita' dice, lo si sa subito e non a fine corsa.
+    if not dry_run:
+        try:
+            registro.controlla_database()
+        except registro.DatabaseIrraggiungibile as exc:
+            log.error("%s", exc)
+            rounds.riepilogo_due_righe("niente: database del registro irraggiungibile",
+                                       "avvia Postgres e rilancia 'goalmodel predict-round'")
+            return 1
 
     try:
         falliti = rounds.aggiorna_dati(STAGE, skip_ingest)

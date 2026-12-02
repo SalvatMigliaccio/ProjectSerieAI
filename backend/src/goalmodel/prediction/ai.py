@@ -48,7 +48,7 @@ from datetime import UTC, datetime
 
 import pandas as pd
 
-from .. import config
+from .. import config, registro
 from ..features import sets as sets_mod
 from ..features.dataset import load_dataset
 from ..models.gbm import FUORI_DAL_MODELLO, PoissonGBM
@@ -80,6 +80,12 @@ def modello() -> AILibero:
 
 def run(matchday: int, dry_run: bool = False) -> int:
     now = pd.Timestamp(datetime.now(UTC))
+    if not dry_run:
+        try:
+            registro.controlla_database()
+        except registro.DatabaseIrraggiungibile as exc:
+            log.error("%s", exc)
+            return 1
     storico = load_dataset()
     train = storico[storico["FTR"].notna()
                     & ~storico["season"].astype(str).isin(config.BURN_IN_SEASONS)

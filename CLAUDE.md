@@ -1544,7 +1544,12 @@ potersi fare dall'interfaccia. Fase 1 fatta: sezione Amministrazione della dashb
 legge i permessi dal DB a ogni chiamata. Fase 2: il registro passa in Postgres,
 con append-only, timestamp e controllo sul fischio imposti dal database
 (FATTA: `goalmodel/registro.py`, segue `GOALMODEL_STORAGE`, comando
-`goalmodel registro --importa | --verifica`; in `parquet` non cambia niente). Fase 3
+`goalmodel registro --importa | --verifica`; in `parquet` non cambia niente).
+**In `doppio` un Postgres irraggiungibile ferma la scrittura, non la degrada a
+solo-file** (2 dicembre 2026): il container era rimasto spento dal 27 novembre,
+l'errore finiva nel log e sei previsioni pre-gara sono rimaste fuori dal DB per
+sempre (fischio passato, import chiuso). `registro.controlla_database()` gira
+all'avvio di predict-round, close-round, giorno-partita e ai. Fase 3
 (FATTA): predict e close si lanciano dalla dashboard (Amministrazione →
 Pipeline) accodando un job in `pipeline_jobs`; lo esegue `python -m
 backend.worker` sulla macchina della pipeline (PC ora, VPS poi), un job alla

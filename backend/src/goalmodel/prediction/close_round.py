@@ -178,6 +178,15 @@ def run(matchday: int | None = None, dry_run: bool = False,
     adesso = pd.Timestamp.now(tz="UTC")
     rounds.titolo(f"CHIUSURA DI UNA GIORNATA  |  {quando(adesso)}  (ora italiana)")
 
+    if not dry_run:
+        try:
+            registro.controlla_database()
+        except registro.DatabaseIrraggiungibile as exc:
+            log.error("%s", exc)
+            rounds.riepilogo_due_righe("niente: database del registro irraggiungibile",
+                                       "avvia Postgres e rilancia 'goalmodel close-round'")
+            return 1
+
     try:
         falliti = rounds.aggiorna_dati(STAGE, skip_ingest)
         rounds.ricostruisci()

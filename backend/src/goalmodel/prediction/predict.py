@@ -576,6 +576,13 @@ def append_log(preds: pd.DataFrame, model_version: str, now: pd.Timestamp,
         except Exception as exc:
             if registro.modalita() != "doppio":
                 raise
+            if registro._non_raggiunto(exc):
+                # Il file non si scrive: una riga solo su file non entrerebbe
+                # piu' nel database (vedi `registro.controlla_database`).
+                raise registro.DatabaseIrraggiungibile(
+                    f"Postgres non risponde ({exc}): previsioni NON scritte, "
+                    f"ne' su file ne' nel database. Avvia il database e rilancia."
+                ) from exc
             log.error("doppio: previsioni scritte su file ma NON in Postgres (%s)", exc)
             inserite = len(rec)
         if not registro.su_file():
