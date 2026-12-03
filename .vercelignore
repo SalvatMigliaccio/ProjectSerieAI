@@ -16,8 +16,9 @@
 !experiments
 !track_record
 !logs
-!pyproject.toml
 !README.md
+# NOT pyproject.toml: with it Vercel installs from there, base dependencies
+# only, and ignores requirements.txt (no FastAPI). See requirements.txt.
 !requirements.txt
 !vercel.json
 

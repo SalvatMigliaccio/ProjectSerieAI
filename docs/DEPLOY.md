@@ -203,10 +203,20 @@ The data on Vercel is a snapshot: it changes only with the next deploy. A
 matchday predicted on Friday reaches the dashboard when the Friday deploy
 does.
 
-**Check the first build log**: it must show `fastapi`, `sqlalchemy` and
-`pyjwt` being installed. They come from the `api` and `auth` extras through
-`requirements.txt` (`.[api,auth]`); Vercel documents no other way to ask
-pyproject for extras.
+**Check the build log**: it must show `fastapi`, `sqlalchemy` and `pyjwt`
+being installed, at the versions of `requirements.lock`. They come from
+`requirements.txt`, which lists the API's dependencies explicitly.
+
+**Why explicit, and why pyproject.toml is not uploaded (3 December 2026).**
+`requirements.txt` used to say `.[api,auth]`. Vercel never read it: with a
+pyproject.toml in the upload it installs from that file, base dependencies
+only, and the API died at import with `No module named 'fastapi'` — while the
+frontend, a static build, deployed fine. Now `.vercelignore` leaves
+pyproject.toml out, `backend/vercel_app.py` puts `backend/src` on the import
+path (the package is not pip-installed there), and `tests/test_vercel.py`
+fails if `requirements.txt` misses a dependency or drifts from the lock.
+Verified in a clean environment built from `requirements.txt` alone:
+`/api/health`, `/api/rounds` and `/api/standings` answer 200.
 
 Locally, `vercel dev` runs both services with the same routing.
 

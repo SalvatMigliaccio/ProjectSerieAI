@@ -1,10 +1,46 @@
 # FOR VERCEL ONLY: what the `api` service installs (vercel.json).
 #
-# The API needs the project plus two optional groups of pyproject.toml, `api`
-# (FastAPI, uvicorn) and `auth` (Postgres, argon2, JWT). Vercel reads
-# requirements.txt but documents no way to ask pyproject for extras, so the
-# line below installs the project with both — the same thing
-# backend/Dockerfile does with `pip install ".[api,auth]"`.
+# WHY AN EXPLICIT LIST AND NOT `.[api,auth]` (3 December 2026). The old line
+# asked pip to install the project with its `api` and `auth` extras. Vercel
+# never read it: with a pyproject.toml in the upload it installs from THAT
+# file, and only `[project].dependencies` - no extras. The deploy came up with
+# pandas and numpy and without FastAPI, and died at import:
+# `ModuleNotFoundError: No module named 'fastapi'`. It also installed pandas
+# 3.1.2 and numpy 2.5.5 instead of the locked versions.
+#
+# So `.vercelignore` no longer uploads pyproject.toml, Vercel falls back to
+# this file, and this file lists the API's runtime dependencies itself:
+# the base of pyproject.toml plus the `api` and `auth` extras, at the EXACT
+# versions of requirements.lock (security rule 10). The package `goalmodel`
+# is not pip-installed here; `backend/vercel_app.py` puts `backend/src` on
+# the import path.
+#
+# `tests/test_vercel.py` fails if a dependency of those three groups is
+# missing here or if a version drifts from the lock: that is what keeps the
+# copy from going stale in silence.
 #
 # Development and CI do NOT use this file: they install from requirements.lock.
-.[api,auth]
+
+# base (pyproject.toml [project].dependencies)
+pandas==3.0.6
+numpy==2.5.3
+pyarrow==25.0.1
+scipy==1.18.1
+scikit-learn==1.9.1
+
+# extra `api`
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+
+# extra `auth`
+psycopg[binary]==3.3.9
+sqlalchemy==2.1.9
+alembic==1.20.1
+argon2-cffi==25.1.0
+itsdangerous==2.2.0
+pyjwt[crypto]==2.15.1
+httpx==0.28.1
+pyotp==2.10.0
+segno==1.6.6
+email-validator==2.4.0
+pydantic-settings==2.16.3
