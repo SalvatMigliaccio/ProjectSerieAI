@@ -64,7 +64,7 @@ def main() -> None:
                                   (con.name, "M1b market-only (diretto)")])
     testo = ("# Modello AI libero: con e senza il blocco giocatori\n\n"
              "Walk-forward per giornata, test " + ", ".join(config.TEST_SEASONS)
-             + ". Differenza = primo − secondo (negativa = meglio il primo), "
+             + ". Differenza = primo - secondo (negativa = meglio il primo), "
              "bootstrap a cluster sulla giornata. Decide la prima riga.\n\n"
              + coppie.to_string(index=False) + "\n")
     percorso("riassunto_ai_libero_giocatori.md").write_text(testo, encoding="utf-8")

@@ -153,6 +153,7 @@ def legge_db() -> bool:
 
 def _s() -> str:
     from . import pg
+    # Il prefisso e' validato e lo schema e' quotato; i valori SQL restano parametri.
     return pg._q(pg.prefisso() + SCHEMA)
 
 
@@ -264,7 +265,7 @@ def _ddl(s: str) -> list[str]:
               NEW.prev_hash := prev;
               NEW.row_hash := {s}.impronta(prev, NEW);
               RETURN NEW;
-            END $$""",
+            END $$""",  # noqa: S608
         f"""CREATE OR REPLACE FUNCTION {s}.solo_aggiunte() RETURNS trigger
             LANGUAGE plpgsql AS $$
             BEGIN
@@ -364,7 +365,7 @@ def aggiungi(rec: pd.DataFrame, kickoff: pd.Series) -> int:
                         odds_home, odds_draw, odds_away, odds_source)
                         VALUES ('live', %s, %s, %s, %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                        ON CONFLICT DO NOTHING RETURNING id""",
+                        ON CONFLICT DO NOTHING RETURNING id""",  # noqa: S608
                     (r["model_version"], r["league"], str(r["season"]), int(r["matchday"]),
                      str(r["match_date"]), r["home_team"], r["away_team"], _valore(pd.Timestamp(ko)),
                      *[_decimale(r[c]) for c in _NUMERICHE], _valore(r["odds_source"])))
@@ -390,7 +391,7 @@ def _leggi_db_registro() -> pd.DataFrame:
                         model_version, league, season, matchday,
                         to_char(match_date, 'YYYY-MM-DD'), home_team, away_team,
                         {", ".join(_NUMERICHE)}, odds_source
-                        FROM {s}.previsioni ORDER BY id""")
+                        FROM {s}.previsioni ORDER BY id""")  # noqa: S608
         righe = cur.fetchall()
     df = pd.DataFrame(righe, columns=COLONNE_REGISTRO)
     for c in _NUMERICHE:
@@ -415,7 +416,7 @@ def esiste(path: Path = FILE_REGISTRO) -> bool:
     if legge_db() and Path(path) == FILE_REGISTRO:
         try:
             return not _leggi_db_registro().empty
-        except Exception as exc:  # noqa: BLE001 - una vista di stato non cade
+        except Exception as exc:  # una vista di stato non cade
             log.warning("registro in Postgres non leggibile: %s", exc)
             return False
     return Path(path).exists()
@@ -435,7 +436,7 @@ def giornata_chiusa(season: str, matchday: int, cartella: Path | None = None) ->
         s = _s()
         with _connessione() as conn, conn.cursor() as cur:
             prepara(cur)
-            cur.execute(f"SELECT 1 FROM {s}.giornate WHERE season = %s AND matchday = %s LIMIT 1",
+            cur.execute(f"SELECT 1 FROM {s}.giornate WHERE season = %s AND matchday = %s LIMIT 1",  # noqa: S608
                         (str(season), int(matchday)))
             return cur.fetchone() is not None
     return ((cartella or CARTELLA_GIORNATE) / nome_file_giornata(season, matchday)).exists()
@@ -457,7 +458,7 @@ def _inserisci_giornata(cur, d: pd.DataFrame) -> int:
             elif c == "matchday":
                 v = int(v)
             valori.append(v)
-        cur.execute(f"INSERT INTO {s}.giornate ({colonne}) VALUES ({segnaposti}) "
+        cur.execute(f"INSERT INTO {s}.giornate ({colonne}) VALUES ({segnaposti}) "  # noqa: S608
                     f"ON CONFLICT DO NOTHING RETURNING id", valori)
         n += cur.fetchone() is not None
     return n
@@ -501,10 +502,10 @@ def _leggi_db_giornate() -> pd.DataFrame:
     colonne = ", ".join(f'"{c}"' if c[0].isupper() else c for c in COLONNE_GIORNATA)
     with _connessione() as conn, conn.cursor() as cur:
         prepara(cur)
-        cur.execute(f"SELECT {colonne} FROM {s}.giornate ORDER BY season, matchday, id")
+        cur.execute(f"SELECT {colonne} FROM {s}.giornate ORDER BY season, matchday, id")  # noqa: S608
         righe = cur.fetchall()
     df = pd.DataFrame(righe, columns=COLONNE_GIORNATA)
-    df["source_file"] = [nome_file_giornata(s_, m) for s_, m in zip(df["season"], df["matchday"])]
+    df["source_file"] = [nome_file_giornata(s_, m) for s_, m in zip(df["season"], df["matchday"], strict=True)]
     return df
 
 
@@ -587,7 +588,7 @@ def importa() -> dict[str, int]:
                             odds_home, odds_draw, odds_away, odds_source)
                             VALUES (%s, 'import', %s, %s, %s, %s, %s, %s, %s,
                                     %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                            ON CONFLICT DO NOTHING RETURNING id""",
+                            ON CONFLICT DO NOTHING RETURNING id""",  # noqa: S608
                         (r["_t"].to_pydatetime(), r["model_version"], r["league"],
                          str(r["season"]), int(r["matchday"]), str(r["match_date"]),
                          r["home_team"], r["away_team"],
@@ -641,7 +642,7 @@ def verifica() -> list[str]:
     problemi: list[str] = []
     with _connessione() as conn, conn.cursor() as cur:
         prepara(cur)
-        cur.execute(f"SELECT id, prev_hash, row_hash, {s}.impronta(prev_hash, p) = row_hash, origine "
+        cur.execute(f"SELECT id, prev_hash, row_hash, {s}.impronta(prev_hash, p) = row_hash, origine "  # noqa: S608
                     f"FROM {s}.previsioni p ORDER BY id")
         righe = cur.fetchall()
     for id_, _, _, ok, _ in righe:
@@ -689,8 +690,8 @@ def verifica() -> list[str]:
 
     gf, gd = leggi_giornate_da_file(), _leggi_db_giornate()
     if not gf.empty or not gd.empty:
-        kf = set(zip(gf.get("source_file", []), gf.get("home_team", []), gf.get("away_team", [])))
-        kd = set(zip(gd.get("source_file", []), gd.get("home_team", []), gd.get("away_team", [])))
+        kf = set(zip(gf.get("source_file", []), gf.get("home_team", []), gf.get("away_team", []), strict=True))
+        kd = set(zip(gd.get("source_file", []), gd.get("home_team", []), gd.get("away_team", []), strict=True))
         if kf != kd:
             problemi.append(f"giornate: {len(kf - kd)} righe solo nei file, "
                             f"{len(kd - kf)} solo in Postgres")
@@ -711,10 +712,10 @@ def versione() -> tuple:
     try:
         with _connessione() as conn, conn.cursor() as cur:
             prepara(cur)
-            cur.execute(f"SELECT (SELECT count(*) || ':' || coalesce(max(id), 0) FROM {s}.previsioni), "
+            cur.execute(f"SELECT (SELECT count(*) || ':' || coalesce(max(id), 0) FROM {s}.previsioni), "  # noqa: S608
                         f"(SELECT count(*) || ':' || coalesce(max(id), 0) FROM {s}.giornate)")
             return tuple(cur.fetchone())
-    except Exception as exc:  # noqa: BLE001 - la cache non deve far cadere l'API
+    except Exception as exc:  # la cache non deve far cadere l'API
         log.warning("versione del registro non leggibile: %s", exc)
         return ("errore", dt.datetime.now(dt.UTC).isoformat())
 
@@ -724,7 +725,7 @@ def aggiornato_il() -> pd.Timestamp | None:
     s = _s()
     with _connessione() as conn, conn.cursor() as cur:
         prepara(cur)
-        cur.execute(f"SELECT greatest((SELECT max(registrata_il) FROM {s}.previsioni "
+        cur.execute(f"SELECT greatest((SELECT max(registrata_il) FROM {s}.previsioni "  # noqa: S608
                     f"WHERE origine = 'live'), (SELECT max(archiviata_il) FROM {s}.giornate))")
         valore = cur.fetchone()[0]
     return pd.Timestamp(valore) if valore is not None else None

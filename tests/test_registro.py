@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
+
 from goalmodel import pg, registro, storage
 from goalmodel.prediction import predict as predict_mod
 
@@ -210,7 +211,8 @@ def test_l_api_legge_dal_database_gli_stessi_dati_dei_file(db, monkeypatch) -> N
 
     chiavi = (["model_version", "season", "home_team", "away_team"],
               ["source_file", "home_team", "away_team"], ["season", "matchday"])
-    for nome, a, b, k in zip(("previsioni", "giornate", "riepilogo"), da_file, da_db, chiavi):
+    for nome, a, b, k in zip(("previsioni", "giornate", "riepilogo"), da_file, da_db, chiavi,
+                             strict=True):
         assert len(a) == len(b), nome
         a = a.sort_values(k).reset_index(drop=True)
         b = b.sort_values(k).reset_index(drop=True)

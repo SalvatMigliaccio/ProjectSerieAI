@@ -221,6 +221,7 @@ def test_played_but_not_closed_shows_a_provisional_result() -> None:
     assert match["correct"] is None, "metrics come from the archive only"
 
 
+@pytest.mark.richiede_dati
 def test_standings_hold_the_production_league_only() -> None:
     """
     `matches_master` holds the Big 5: a table filtered by season alone came out
@@ -250,6 +251,7 @@ def test_season_summary_matches_the_archive() -> None:
     assert summary["rps_backtest_reference"] == config.TEST_RPS_REFERENCE
 
 
+@pytest.mark.richiede_dati
 def test_standings_arithmetic_holds() -> None:
     """
     The table is arithmetic, so it can be checked as arithmetic.
@@ -271,6 +273,7 @@ def test_standings_arithmetic_holds() -> None:
         assert row["goal_difference"] == row["goals_for"] - row["goals_against"]
 
 
+@pytest.mark.richiede_dati
 def test_standings_form_matches_the_record() -> None:
     """
     La forma e' una sequenza, e deve combaciare con i totali della riga.
@@ -289,6 +292,7 @@ def test_standings_form_matches_the_record() -> None:
             assert row["form"].count("L") == row["lost"], row["team"]
 
 
+@pytest.mark.richiede_dati
 def test_standings_are_ordered_and_numbered() -> None:
     table = client.get(f"/api/standings/{SEASON}").json()["table"]
     assert [row["position"] for row in table] == list(range(1, len(table) + 1))
@@ -296,12 +300,14 @@ def test_standings_are_ordered_and_numbered() -> None:
     assert points == sorted(points, reverse=True), "points must never go back up"
 
 
+@pytest.mark.richiede_dati
 def test_standings_404_when_nothing_was_played() -> None:
     response = client.get("/api/standings/1999-00")
     assert response.status_code == 404
     assert "1999-00" in response.json()["detail"]
 
 
+@pytest.mark.richiede_dati
 def test_players_teams_are_the_tables_teams() -> None:
     """
     Understat writes "AC Milan" and "Parma Calcio 1913". A team name that the
@@ -314,6 +320,7 @@ def test_players_teams_are_the_tables_teams() -> None:
         assert row["team"] in teams, f"{row['player']}: unmapped team {row['team']!r}"
 
 
+@pytest.mark.richiede_dati
 def test_players_are_ranked_and_count_no_own_goals() -> None:
     payload = client.get(f"/api/players/{SEASON}?limit=50").json()
     goals = [row["goals"] for row in payload["scorers"]]
@@ -332,6 +339,7 @@ def test_players_are_ranked_and_count_no_own_goals() -> None:
     assert (shots["result"] == "Goal").sum() <= sum(r["goals_for"] for r in table)
 
 
+@pytest.mark.richiede_dati
 def test_expected_points_arithmetic_holds() -> None:
     """3*p(win) + p(draw) per match: never above 3 a game, never below 0."""
     payload = client.get(f"/api/expected-points/{SEASON}").json()
@@ -347,6 +355,7 @@ def test_expected_points_arithmetic_holds() -> None:
             assert row["projected_points"] >= row["points"]
 
 
+@pytest.mark.richiede_dati
 def test_expected_points_never_use_unplayed_matches() -> None:
     """
     Summed per team, the upcoming round's probabilities would leak what
@@ -820,7 +829,7 @@ def test_the_history_is_free_and_the_upcoming_round_is_not() -> None:
     anon = _anonymous()
     try:
         for path in (f"/api/season/{SEASON}", f"/api/rounds/{SEASON}",
-                     f"/api/track-record/{SEASON}", f"/api/standings/{SEASON}",
+                     f"/api/track-record/{SEASON}",
                      f"/api/matches/{SEASON}", f"/api/picks/{SEASON}",
                      f"/api/selections/{SEASON}", "/api/health"):
             assert anon.get(path).status_code == 200, f"{path} must be public"
@@ -837,6 +846,15 @@ def test_the_history_is_free_and_the_upcoming_round_is_not() -> None:
 
         # Operational detail is not content and stays behind the session.
         assert anon.get("/api/status").status_code == 401
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.richiede_dati
+def test_standings_are_public() -> None:
+    anon = _anonymous()
+    try:
+        assert anon.get(f"/api/standings/{SEASON}").status_code == 200
     finally:
         app.dependency_overrides.clear()
 
@@ -941,6 +959,7 @@ def test_ml_markets_are_recomputed_from_the_saved_goal_expectations() -> None:
     score matrix as M1 and the weekly report — never from a second formula.
     """
     from backend.api import ml
+
     from goalmodel.models.baseline import all_markets
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -994,6 +1013,7 @@ def test_ml_team_gathers_one_teams_matches() -> None:
     assert client.get(f"/api/ml-team/{SEASON}", params={"team": "Nessuno"}).json() == []
 
 
+@pytest.mark.richiede_dati
 def test_fixtures_are_the_calendar_not_the_track_record() -> None:
     """A round exists before it is predicted; nothing in it carries a probability."""
     rows = client.get(f"/api/fixtures/{SEASON}", params={"matchday": 8}).json()

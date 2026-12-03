@@ -239,6 +239,7 @@ def track_record(season: str, src: store.Sources | None = None) -> dict:
     early" instead of announcing a winner.
     """
     import numpy as np
+
     from goalmodel.evaluation.evaluate import cluster_bootstrap, outcome_index, rps
 
     src = src or store.default_sources()

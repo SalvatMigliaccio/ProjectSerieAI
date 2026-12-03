@@ -48,11 +48,10 @@ import threading
 import time
 from pathlib import Path
 
-from goalmodel import config
-
 from backend.api import last_run
 from backend.auth import pipeline
 from backend.auth.db import session_scope
+from goalmodel import config
 
 log = logging.getLogger("worker")
 
@@ -142,7 +141,7 @@ def run(job_id, argv: list[str], command: str, *, record: bool = True) -> int:
         fh.write(header)
         tail.append(header.lstrip("\n"))
         try:
-            proc = subprocess.Popen(cmd, cwd=ROOT, env=_child_env(), stdout=subprocess.PIPE,
+            proc = subprocess.Popen(cmd, cwd=ROOT, env=_child_env(), stdout=subprocess.PIPE,  # noqa: S603 - argv_for validates the command and flags
                                     stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                                     errors="replace", bufsize=1)
         except OSError as exc:
@@ -158,7 +157,7 @@ def run(job_id, argv: list[str], command: str, *, record: bool = True) -> int:
             while not stop.wait(PUSH_EVERY):
                 try:
                     push()
-                except Exception as exc:  # noqa: BLE001 - a missed update is not a failed job
+                except Exception as exc:  # a missed update is not a failed job
                     log.warning("progress not written: %s", exc)
 
         t = threading.Thread(target=pusher, daemon=True)
@@ -278,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     while True:
         try:
             ran = poll_once(name, host, started, poll)
-        except Exception as exc:  # noqa: BLE001 - the database being down is not fatal
+        except Exception as exc:  # the database being down is not fatal
             log.error("poll failed: %s", exc)
             ran = False
         if args.once:
