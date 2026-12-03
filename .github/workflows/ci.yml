@@ -67,11 +67,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.12"
       - name: ricompila e confronta
         run: |
-          uv pip compile pyproject.toml --universal --extra dev --extra api -o /tmp/atteso.lock --quiet
+          cp requirements.lock /tmp/atteso.lock
+          UV_CUSTOM_COMPILE_COMMAND="uv pip compile pyproject.toml --universal --extra all --extra dev -o requirements.lock" \
+            uv pip compile pyproject.toml --universal --extra all --extra dev -o /tmp/atteso.lock --quiet
           if ! diff -u requirements.lock /tmp/atteso.lock; then
             echo "::error::requirements.lock non corrisponde a pyproject.toml."
-            echo "::error::Rigeneralo: uv pip compile pyproject.toml --universal --extra dev --extra api -o requirements.lock"
+            echo "::error::Rigeneralo: uv pip compile pyproject.toml --universal --extra all --extra dev -o requirements.lock"
             exit 1
           fi
