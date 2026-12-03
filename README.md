@@ -110,7 +110,8 @@ bit**, quindi un aggiornamento silenzioso di LightGBM o di scipy lo fa fallire
 senza che il codice sia cambiato — e a quel punto una regressione vera e un
 aggiornamento di libreria diventano indistinguibili. `requirements.lock` e'
 universale: un file solo con i marcatori di piattaforma per Linux e Windows,
-generato con `uv pip compile pyproject.toml --universal --extra dev --extra api`.
+comprende tutti gli extra e le dipendenze di sviluppo. Per rigenerarlo, vedi
+`docs/COMANDI.md`.
 
 **Gli extra, dal 25 settembre 2026.** Le dipendenze di base sono ora solo
 quelle che servono a `import goalmodel`: pandas, numpy, pyarrow, scipy,

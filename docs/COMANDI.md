@@ -42,6 +42,16 @@ pip install -e ".[dev]" --no-deps     # il pacchetto in modalita' sviluppo
 # quello che faceva `pip install -e .`.
 ```
 
+Per aggiornare il lock dopo una modifica a `pyproject.toml`, con uv 0.13.12
+(la versione usata dal controllo CI):
+
+```bash
+uv pip compile pyproject.toml --universal --extra all --extra dev -o requirements.lock
+```
+
+Il file esistente conserva le versioni gia' bloccate quando sono compatibili;
+per aggiornarle intenzionalmente si usa `--upgrade`.
+
 **Installare dal lock e non da `pyproject.toml`**: il progetto verifica alcune
 uscite bit a bit, e una versione diversa di LightGBM o scipy fa fallire quei
 test senza che il codice sia cambiato.
