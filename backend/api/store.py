@@ -556,7 +556,7 @@ def _load(fingerprint: tuple, src: Sources) -> Snapshot:
 
         try:
             ultimo = registro.aggiornato_il()
-        except Exception as exc:  # noqa: BLE001 - a status field must not fail the API
+        except Exception as exc:  # a status field must not fail the API
             log.warning("track record timestamp unavailable: %s", exc)
             ultimo = None
         updated = _iso(ultimo.tz_convert("UTC")) if ultimo is not None else None

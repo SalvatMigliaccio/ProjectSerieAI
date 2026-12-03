@@ -16,7 +16,9 @@ import pytest
 from backend import worker
 from backend.auth import pipeline
 from backend.auth.models import PipelineJob
-from tests.test_admin import _as, _id, boss, customer, staff  # noqa: F401
+from tests.test_admin import boss as boss
+from tests.test_admin import customer as customer
+from tests.test_admin import staff as staff
 from tests.test_auth_http import client, post  # noqa: F401
 
 pytestmark = pytest.mark.requires_db

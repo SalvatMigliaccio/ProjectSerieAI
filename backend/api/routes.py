@@ -26,13 +26,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from backend.auth.deps import Viewer, may_see_upcoming, require_permission
 
 from . import (
+    expected_points as xpts_mod,
+)
+from . import (
     match_detail as match_detail_mod,
 )
 from . import (
     ml as ml_mod,
-)
-from . import (
-    expected_points as xpts_mod,
 )
 from . import (
     players as players_mod,

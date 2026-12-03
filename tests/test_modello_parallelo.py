@@ -26,9 +26,10 @@ from goalmodel.models.baseline import MarketOnly
 from goalmodel.prediction.predict import Esito, registra_parallelo
 
 ORA = pd.Timestamp("2026-10-23T10:00:00Z")
+KICKOFF = ORA + pd.Timedelta(days=1)
 
 
-def _esito(n: int = 3, kickoff: pd.Timestamp = ORA + pd.Timedelta(days=1)) -> Esito:
+def _esito(n: int = 3, kickoff: pd.Timestamp = KICKOFF) -> Esito:
     righe = pd.DataFrame({
         "league": ["ITA-Serie A"] * n,
         "season": ["2627"] * n,

@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from contextlib import suppress
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -226,10 +227,8 @@ def _events(db: Session, rows: list[AuthEvent]) -> list[EventRow]:
             ids.add(e.user_id)
         by = (e.details or {}).get("by")
         if by:
-            try:
+            with suppress(ValueError):
                 ids.add(uuid.UUID(by))
-            except ValueError:
-                pass
     emails = dict(db.execute(select(User.id, User.email).where(User.id.in_(ids))).all()) if ids else {}
 
     def email_of(value) -> str | None:
@@ -598,4 +597,3 @@ def grant_role(user_id: uuid.UUID, role: str, request: Request,
 def revoke_role(user_id: uuid.UUID, role: str, request: Request,
                 actor: SuperAdmin, db: Db) -> UserDetail:
     return _role_change(user_id, role, False, request, actor, db)
-

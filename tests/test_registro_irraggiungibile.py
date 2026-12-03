@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
+
 from goalmodel import pg, registro, storage
 from goalmodel.prediction import predict as predict_mod
 

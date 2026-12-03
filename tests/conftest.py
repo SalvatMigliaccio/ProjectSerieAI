@@ -87,6 +87,9 @@ def db():
     back afterwards is cheaper and more reliable than deleting rows: nothing
     survives, not even on failure.
     """
+    if not _database_reachable():
+        pytest.skip("Postgres not reachable or not migrated")
+
     from backend.auth.db import engine
     from sqlalchemy.orm import Session as SASession
 
@@ -132,7 +135,6 @@ def pytest_collection_modifyitems(config, items: list[pytest.Item]) -> None:
         for item in items:
             if "richiede_dati" in item.keywords:
                 item.add_marker(salta)
-        return
 
     if not _database_reachable():
         salta_db = pytest.mark.skip(

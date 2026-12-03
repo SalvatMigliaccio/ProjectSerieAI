@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .. import config, experiments
+from .. import experiments
 from ..evaluation.evaluate import cluster_bootstrap
 from .overfitting import FILE_PREVISIONI, MERCATO
 
