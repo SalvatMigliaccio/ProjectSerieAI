@@ -60,3 +60,5 @@ backend/auth/migrations/__pycache__/
 
 #JSON Google OAuth credentials
 google_client.json
+.vercel
+.env*
