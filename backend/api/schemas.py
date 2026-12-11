@@ -378,6 +378,12 @@ class StandingRow(Base):
                         "proprio l'informazione che interessa")
 
 
+class TeamGoals(Base):
+    teams: list[str] = Field(description="More than one on a tie")
+    goals: int
+    per_game: float
+
+
 class Standings(Base):
     """
     La classifica: aritmetica sui risultati, non una previsione.
@@ -393,6 +399,8 @@ class Standings(Base):
     teams: int
     last_match_date: str | None = None
     tie_break: str
+    best_attack: TeamGoals | None = Field(None, description="Most goals scored")
+    best_defense: TeamGoals | None = Field(None, description="Fewest goals conceded")
     table: list[StandingRow] = []
 
 
@@ -403,7 +411,8 @@ class Scorer(Base):
     goals: int
     penalties: int = Field(description="Of which from the spot")
     shots: int
-    xg: float = Field(description="xG of every shot, scored or not")
+    xg: float | None = Field(
+        None, description="xG of every shot, scored or not. Null when the source has no xG (ESPN)")
 
 
 class AssistMan(Base):
@@ -411,19 +420,22 @@ class AssistMan(Base):
     player: str
     team: str
     assists: int
-    key_passes: int = Field(description="Passes that led to a shot")
-    xa: float = Field(description="xG of the shots the player set up")
+    key_passes: int | None = Field(
+        None, description="Passes that led to a shot. Null when the source has none (ESPN)")
+    xa: float | None = Field(
+        None, description="xG of the shots the player set up. Null when the source has no xG (ESPN)")
 
 
 class Players(Base):
     """
-    Top scorers and assist men: facts, like the table. From Understat's shots,
-    own goals excluded; an assist is the last pass before a goal.
+    Top scorers and assist men: facts, like the table. From Understat's shots
+    or, when Understat lags behind, ESPN's match sheets; own goals excluded.
+    `source` says which, `matches` how many matches it counts.
     """
 
     season: str
     matches: int
-    source: str
+    source: str = Field(description="Understat or ESPN: the one covering more matches")
     scorers: list[Scorer] = []
     assists: list[AssistMan] = []
 

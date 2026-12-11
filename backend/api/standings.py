@@ -147,6 +147,22 @@ def _ordered(table: dict[str, dict], played: pd.DataFrame) -> list[dict]:
     return ordered
 
 
+def _extreme(rows: list[dict], key: str, pick) -> dict:
+    """
+    Miglior attacco o miglior difesa: tutte le squadre a pari merito, non la
+    prima in classifica fra loro. Per partita accanto al totale, perche' con un
+    recupero in sospeso il totale confronta squadre con partite diverse.
+    """
+    value = pick(row[key] for row in rows)
+    tied = [row for row in rows if row[key] == value]
+    games = sum(row["played"] for row in tied)
+    return {
+        "teams": sorted(row["team"] for row in tied),
+        "goals": int(value),
+        "per_game": round(value * len(tied) / games, 2) if games else 0.0,
+    }
+
+
 def standings(season: str, src: store.Sources | None = None) -> dict | None:
     """La classifica della stagione. `None` se non c'e' nessuna partita giocata."""
     src = src or store.default_sources()
@@ -178,6 +194,8 @@ def standings(season: str, src: store.Sources | None = None) -> dict | None:
 
     return {
         "season": store.season_out(code),
+        "best_attack": _extreme(rows, "goals_for", max),
+        "best_defense": _extreme(rows, "goals_against", min),
         "matches_played": len(played),
         "teams": len(rows),
         "last_match_date": store._iso(pd.to_datetime(played["date"]).max()),

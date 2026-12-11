@@ -23,6 +23,7 @@ WHAT IT READS, AND WHY THE PERIMETER IS WIDER THAN track_record/
   data/raw/fixtures_odds.parquet     odds snapshot age, for /api/status
   experiments/output/                     no longer read for /api/ml: the AI is in the log
   data/raw/understat_shots.parquet   scorers and assists, for /api/players (players.py)
+  data/raw/espn_player_match.parquet the same from ESPN, when Understat lags (players.py)
 
 The last three are the reason the perimeter is not just `track_record/`: the
 log stores `match_date` (a date), never a kickoff time, and the round state
@@ -106,6 +107,7 @@ class Sources:
     understat_schedule: Path
     ml_predictions: Path        # experiments/output: M5, for `ml.py`
     understat_shots: Path       # shots with scorer and assist, for `players.py`
+    espn_scorers: Path          # ESPN goals/assists per player and match, Understat's fallback
     missing_round: Path         # WhoScored absentees of the coming round, `match_detail.py`
     stat_predictions: Path      # shots/corners model (STAT1), `match_detail.py`
 
@@ -124,6 +126,7 @@ class Sources:
             # has no M5 to show, and the route answers 404.
             ml_predictions=data.parent / "experiments" / "output",
             understat_shots=data / "raw" / "understat_shots.parquet",
+            espn_scorers=data / "raw" / "espn_player_match.parquet",
             missing_round=data / "raw" / "whoscored_missing_turno.parquet",
             stat_predictions=data / "processed" / "previsioni_statistiche.parquet",
         )
@@ -209,6 +212,14 @@ def read_shots(columns: list[str], src: Sources | None = None) -> pd.DataFrame |
     if not _data_exists(src.understat_shots):
         return None
     return _read_data(src.understat_shots, columns)
+
+
+def read_espn_scorers(src: Sources | None = None) -> pd.DataFrame | None:
+    """ESPN's goals and assists per player and match (`ingest --stage scorers`). `None` if never run."""
+    src = src or default_sources()
+    if not _data_exists(src.espn_scorers):
+        return None
+    return _read_data(src.espn_scorers)
 
 
 def read_stat_predictions(src: Sources | None = None) -> pd.DataFrame | None:
