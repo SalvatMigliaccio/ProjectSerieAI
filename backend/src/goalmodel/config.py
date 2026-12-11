@@ -201,6 +201,19 @@ FOOTBALL_DATA_DIV = {
     "F1": "FRA-Ligue 1",
 }
 
+# Lega -> codice ESPN, per lo stage `scorers` (marcatori e assist partita per
+# partita). E' il ripiego di Understat per la classifica marcatori: Understat
+# e' rimasto giu' dal 31 ottobre al 11 dicembre 2026 ("We will come back
+# soon" su tutto il sito), e FBref ha le statistiche giocatore ferme a tre
+# giornate. ESPN non ha xG, ma gol, assist, rigori e autogol si'.
+ESPN_LEAGUE = {
+    "ITA-Serie A": "ita.1",
+    "ENG-Premier League": "eng.1",
+    "ESP-La Liga": "esp.1",
+    "GER-Bundesliga": "ger.1",
+    "FRA-Ligue 1": "fra.1",
+}
+
 # ---------------------------------------------------------------------------
 # Coppe europee: il pezzo che manca al blocco A
 # ---------------------------------------------------------------------------

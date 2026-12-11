@@ -167,6 +167,10 @@ def aggiorna_dati(stage: tuple[str, ...], skip_ingest: bool) -> list[str]:
             seasons=[ingest.season_from_date(pd.Timestamp.now())],
             leagues=list(config.LEAGUES_PRODUZIONE))),
         "schedule": ("calendario FBref", ingest.ingest_schedule),
+        # Il ripiego di `shots` per marcatori e assist: Understat puo' stare
+        # giu' per settimane (31/10-11/12/2026). Dopo `schedule`, di cui legge
+        # le date.
+        "scorers": ("marcatori e assist ESPN", ingest.ingest_scorers),
         "fixtures": ("quote del turno imminente", ingest.ingest_fixtures),
     }
     falliti = []

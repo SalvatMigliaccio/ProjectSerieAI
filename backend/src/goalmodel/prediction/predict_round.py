@@ -61,7 +61,7 @@ log = logging.getLogger("predict_round")
 # fonte della giornata e dell'orario di calcio d'inizio: senza aggiornarlo, un
 # rinvio deciso durante la settimana non si vedrebbe e la giornata verrebbe
 # dedotta su un calendario vecchio.
-STAGE = ("matches", "understat", "shots", "schedule", "fixtures")
+STAGE = ("matches", "understat", "shots", "schedule", "scorers", "fixtures")
 
 
 # ---------------------------------------------------------------------------

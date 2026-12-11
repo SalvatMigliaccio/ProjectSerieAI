@@ -9,6 +9,7 @@ completato non ri-scarica nulla.
     goalmodel ingest --stage matches      # veloce,  ~10 secondi
     goalmodel ingest --stage understat    # veloce,  ~2 minuti
     goalmodel ingest --stage elo          # veloce,  ~1 minuto
+    goalmodel ingest --stage scorers      # marcatori ESPN, incrementale
     goalmodel ingest --stage schedule     # medio,   ~5 minuti
     goalmodel ingest --stage lineups      # LENTO,   ore
     goalmodel ingest --stage missing      # LENTO,   richiede un browser
@@ -576,6 +577,219 @@ def ingest_understat_shots(seasons: list[str] | None = None,
 
 
 # ---------------------------------------------------------------------------
+# Stage 2c - Marcatori e assist da ESPN (ripiego di Understat)
+# ---------------------------------------------------------------------------
+# PERCHE' ESISTE. La classifica marcatori della dashboard veniva solo dai tiri
+# di Understat. Dal 31 ottobre 2026 Understat risponde "We will come back
+# soon" su tutto il sito, e l'11 dicembre i marcatori erano fermi a 9 giornate
+# su 14 senza che niente lo dicesse. FBref non e' un'alternativa: le sue
+# statistiche giocatore della 2026/27 sono ferme a tre partite.
+#
+# ESPN espone, per ogni partita, gol, assist, autogol e tiri di ogni giocatore
+# a referto, e negli eventi chiave i rigori. NON ha xG: per questo resta un
+# ripiego e l'API sceglie Understat quando e' al passo (`api/players.py`).
+#
+# VERIFICATO prima di scriverlo, su 21 partite di novembre e dicembre 2026:
+# `totalGoals` esclude gli autogol, e gol della squadra + autogol avversari
+# coincidono col punteggio in tutte e 21. Il controllo resta nel parser.
+
+ESPN_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/{lega}/{risorsa}"
+MAX_BYTES_JSON = 8 * 1024 * 1024   # un `summary` pesa ~300 KB
+PAUSA_ESPN = 0.5                    # secondi fra due richieste
+
+COLONNE_MARCATORI_ESPN = [
+    "league", "season", "game_id", "date", "home_team", "away_team", "team",
+    "player", "player_id", "goals", "penalties", "own_goals", "assists",
+    "shots", "shots_on_target", "sub_in",
+]
+
+
+def _scarica_json(url: str) -> dict:
+    """
+    Un JSON da rete, con gli stessi controlli di `_scarica_csv`: schema
+    https, content-type, tetto alla dimensione, e un dizionario come radice.
+    Una pagina di manutenzione arriva con 200 e `text/html`, come Understat.
+    """
+    if not url.startswith("https://"):
+        raise ValueError(f"URL non https: {url}")
+
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(url, headers={  # noqa: S310 - schema verificato sopra
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        "Accept": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
+            tipo = resp.headers.get_content_type()
+            if tipo != "application/json":
+                raise ConnectionError(f"{url} ha risposto '{tipo}', non JSON")
+            dati = resp.read(MAX_BYTES_JSON + 1)
+    except urllib.error.HTTPError as exc:
+        raise ConnectionError(f"{url} ha risposto {exc.code}") from exc
+    if len(dati) > MAX_BYTES_JSON:
+        raise ConnectionError(f"{url}: risposta oltre {MAX_BYTES_JSON} byte")
+    try:
+        out = json.loads(dati)
+    except json.JSONDecodeError as exc:
+        raise ConnectionError(f"{url}: JSON non valido ({exc})") from exc
+    if not isinstance(out, dict):
+        raise ConnectionError(f"{url}: la radice del JSON non e' un oggetto")
+    return out
+
+
+def marcatori_da_summary(summary: dict, league: str, season: str) -> pd.DataFrame:
+    """
+    Una riga per giocatore a referto, dal `summary` ESPN di una partita.
+
+    Pura, senza rete: e' la parte che si testa. Solleva `ValueError` se il
+    JSON non ha la forma attesa o se i gol non tornano col punteggio — una
+    partita sbagliata in classifica marcatori non si vede, quindi si scarta.
+    """
+    try:
+        comp = summary["header"]["competitions"][0]
+        game_id = str(summary["header"]["id"])
+        squadre = {c["homeAway"]: c["team"]["displayName"] for c in comp["competitors"]}
+        punteggio = {c["team"]["displayName"]: int(c["score"]) for c in comp["competitors"]}
+        rosters = summary["rosters"]
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise ValueError(f"summary ESPN senza la forma attesa: {exc!r}") from exc
+    if set(squadre) != {"home", "away"} or len(rosters) != 2:
+        raise ValueError(f"partita {game_id}: attese due squadre, casa e trasferta")
+
+    # Rigori: dagli eventi chiave. Il primo partecipante e' chi ha segnato.
+    rigori: dict[str, int] = {}
+    for ev in summary.get("keyEvents") or []:
+        if (ev.get("type") or {}).get("text") == "Penalty - Scored" and ev.get("participants"):
+            pid = str(ev["participants"][0]["athlete"]["id"])
+            rigori[pid] = rigori.get(pid, 0) + 1
+
+    righe = []
+    for roster in rosters:
+        squadra = roster["team"]["displayName"]
+        for p in roster.get("roster") or []:
+            stat = {s["name"]: s.get("value") or 0 for s in p.get("stats") or []}
+            if not stat.get("appearances"):
+                continue  # in panchina e mai entrato
+            pid = str(p["athlete"]["id"])
+            righe.append({
+                "team": squadra,
+                "player": p["athlete"]["displayName"],
+                "player_id": pid,
+                "goals": int(stat.get("totalGoals", 0)),
+                "penalties": rigori.get(pid, 0),
+                "own_goals": int(stat.get("ownGoals", 0)),
+                "assists": int(stat.get("goalAssists", 0)),
+                "shots": int(stat.get("totalShots", 0)),
+                "shots_on_target": int(stat.get("shotsOnTarget", 0)),
+                "sub_in": bool(stat.get("subIns", 0)),
+            })
+    df = pd.DataFrame(righe, columns=COLONNE_MARCATORI_ESPN[6:])
+
+    # Il controllo che giustifica la fonte: gol + autogol avversari = punteggio.
+    for squadra, avversaria in ((squadre["home"], squadre["away"]),
+                                (squadre["away"], squadre["home"])):
+        fatti = df.loc[df["team"] == squadra, "goals"].sum()
+        autogol = df.loc[df["team"] == avversaria, "own_goals"].sum()
+        if fatti + autogol != punteggio[squadra]:
+            raise ValueError(
+                f"partita {game_id}: {squadra} ha {punteggio[squadra]} gol ma il "
+                f"referto ne conta {fatti} piu' {autogol} autogol avversari")
+
+    df.insert(0, "away_team", squadre["away"])
+    df.insert(0, "home_team", squadre["home"])
+    df.insert(0, "date", pd.Timestamp(comp["date"]).tz_convert("UTC").tz_localize(None))
+    df.insert(0, "game_id", game_id)
+    df.insert(0, "season", season)
+    df.insert(0, "league", league)
+    return df[COLONNE_MARCATORI_ESPN]
+
+
+def ingest_scorers(leagues: list[str] | None = None) -> pd.DataFrame:
+    """
+    Marcatori e assist della stagione in corso, da ESPN, partita per partita.
+
+    INCREMENTALE. Le date vengono dal calendario FBref (`fbref_schedule`, gia'
+    aggiornato da `schedule`), e una data si interroga solo se non tutte le sue
+    partite sono gia' nel file: a regime sono una ventina di richieste a
+    giornata. Le partite chiuse non cambiano, quindi non si riscaricano.
+
+    Un errore su una partita la salta e lo dice, senza perdere le altre; il
+    file si scrive solo se c'e' qualcosa di nuovo.
+    """
+    leagues = leagues or list(config.LEAGUES_PRODUZIONE)
+    stagione = season_from_date(pd.Timestamp.now())
+    adesso = pd.Timestamp.now(tz="UTC").tz_localize(None)
+
+    precedente = storage.leggi_opzionale("raw", "espn_player_match")
+    pezzi = [precedente] if precedente is not None else []
+    fatte = set(precedente["game_id"].astype(str)) if precedente is not None else set()
+
+    calendario = storage.leggi("raw", "fbref_schedule")
+    nuove = 0
+    for lega in leagues:
+        codice = config.ESPN_LEAGUE.get(lega)
+        if codice is None:
+            log.warning("%s: nessun codice ESPN in config.ESPN_LEAGUE, salto", lega)
+            continue
+        cal = calendario[(calendario["league"] == lega)
+                         & (calendario["season"].astype(str) == stagione)
+                         & calendario["date"].notna()]
+        giocate = pd.to_datetime(cal["date"])
+        giocate = giocate[giocate < adesso.normalize()  + pd.Timedelta(days=1)]
+        attese = giocate.dt.normalize().value_counts()
+
+        gia = (precedente[(precedente["league"] == lega)
+                          & (precedente["season"].astype(str) == stagione)]
+               if precedente is not None else pd.DataFrame(columns=COLONNE_MARCATORI_ESPN))
+        coperte = (pd.to_datetime(gia["date"]).dt.normalize()
+                   .groupby(gia["game_id"]).first().value_counts())
+
+        for giorno in barra(sorted(attese.index), f"date ESPN {lega}"):
+            if coperte.get(giorno, 0) >= attese[giorno]:
+                continue
+            # La data di FBref e' quella locale, ESPN ragiona sul suo fuso: in
+            # Serie A coincidono sempre (12:30-20:45 italiane), il giorno dopo
+            # si chiede solo se nel primo mancano partite attese.
+            trovate = 0
+            for g in (giorno, giorno + pd.Timedelta(days=1)):
+                if g != giorno and trovate >= attese[giorno]:
+                    break
+                url = ESPN_API.format(lega=codice, risorsa=f"scoreboard?dates={g:%Y%m%d}")
+                try:
+                    eventi = _scarica_json(url).get("events") or []
+                except (ConnectionError, TimeoutError, OSError) as exc:
+                    log.warning("ESPN %s: %s", g.date(), exc)
+                    continue
+                time.sleep(PAUSA_ESPN)
+                for ev in eventi:
+                    eid = str(ev.get("id"))
+                    finita = ((ev.get("status") or {}).get("type") or {}).get("completed")
+                    if finita and g == giorno:
+                        trovate += 1
+                    if not finita or eid in fatte:
+                        continue
+                    url = ESPN_API.format(lega=codice, risorsa=f"summary?event={eid}")
+                    try:
+                        df = marcatori_da_summary(_scarica_json(url), lega, stagione)
+                    except (ConnectionError, TimeoutError, OSError, ValueError) as exc:
+                        log.warning("ESPN partita %s saltata: %s", eid, exc)
+                        continue
+                    finally:
+                        time.sleep(PAUSA_ESPN)
+                    pezzi.append(df)
+                    fatte.add(eid)
+                    nuove += 1
+
+    out = pd.concat(pezzi, ignore_index=True) if pezzi else pd.DataFrame(columns=COLONNE_MARCATORI_ESPN)
+    if nuove:
+        storage.scrivi("raw", "espn_player_match", out)
+    log.info("%-22s %6d righe, %d partite nuove", "espn_player_match", len(out), nuove)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Stage 3 - Calendario e statistiche avanzate (FBref)
 # ---------------------------------------------------------------------------
 
@@ -1121,6 +1335,7 @@ HOST_DI_STAGE: dict[str, str] = {
     "fixtures": "football-data",
     "understat": "understat",
     "shots": "understat",
+    "scorers": "espn",
     "schedule": "fbref",
     "cups": "fbref",
     "team_stats": "fbref",
@@ -1141,6 +1356,7 @@ LIMITE_PER_HOST: dict[str, int] = {
     "fbref": 1,
     "whoscored": 1,
     "clubelo": 1,
+    "espn": 1,
 }
 
 # `registra_coppe` e `applica_locale_whoscored` mutano LEAGUE_DICT, che e'
@@ -1243,6 +1459,7 @@ STAGES = {
     "fixtures": ingest_fixtures,
     "understat": ingest_understat,
     "shots": ingest_understat_shots,
+    "scorers": ingest_scorers,
     "schedule": ingest_schedule,
     "cups": ingest_cups,
     "team_stats": ingest_team_stats,
@@ -1265,7 +1482,7 @@ STAGES = {
 # e `esegui([])` moriva con "max_workers must be greater than 0" — un messaggio
 # che non nomina lo stage, non nomina ORDER e manda a cercare nel posto
 # sbagliato. Il controllo qui sotto rende impossibile ripetere la dimenticanza.
-ORDER = ["matches", "understat", "shots", "fixtures", "schedule", "cups",
+ORDER = ["matches", "understat", "shots", "fixtures", "schedule", "scorers", "cups",
          "elo", "team_stats", "lineups", "player_stats", "missing", "missing_turno"]
 
 if set(ORDER) != set(STAGES):

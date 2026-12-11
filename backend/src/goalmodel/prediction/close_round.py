@@ -59,7 +59,7 @@ log = logging.getLogger("close_round")
 
 KEYS = rounds.KEYS
 PROB = ["p_home", "p_draw", "p_away"]
-STAGE = ("matches", "understat", "shots")
+STAGE = ("matches", "understat", "shots", "scorers")
 
 # Le colonne del file di giornata. Ordine pensato per essere letto da un umano
 # in un foglio di calcolo: prima cosa era stato previsto, poi cosa e'
