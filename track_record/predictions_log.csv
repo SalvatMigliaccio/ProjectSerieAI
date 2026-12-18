@@ -264,3 +264,33 @@ timestamp_prediction,model_version,league,season,matchday,match_date,home_team,a
 2026-12-11T15:29:46Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,15,2026-12-13,Napoli,Milan,1.8508,1.1641,0.53432,0.22729,0.2384,0.58012,0.57972,2.25,3.4,3.2,B365-fixtures
 2026-12-11T15:29:46Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,15,2026-12-14,Atalanta,Genoa,2.0462,1.0178,0.61116,0.20798,0.18086,0.59099,0.55609,1.75,3.9,4.5,B365-fixtures
 2026-12-11T15:29:46Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,15,2026-12-14,Juventus,Monza,2.4669,0.8656,0.72456,0.16371,0.11173,0.64705,0.53007,1.42,4.5,8.0,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-18,Frosinone,Lazio,1.5733,2.108,0.28908,0.20959,0.50133,0.71139,0.69635,3.25,4.0,2.0,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-18,Lecce,Inter,0.8302,2.5966,0.09667,0.15066,0.75267,0.66538,0.522,9.0,6.0,1.29,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-19,Sassuolo,Parma,1.6258,1.0482,0.50824,0.24716,0.2446,0.5,0.52167,1.9,3.6,4.1,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-19,Milan,Como,1.3992,1.3892,0.37557,0.25341,0.37103,0.52778,0.56545,2.55,3.5,2.7,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-19,Roma,Juventus,1.717,1.1696,0.5019,0.23823,0.25986,0.55092,0.56566,1.91,3.6,3.9,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-20,Fiorentina,Bologna,1.4531,1.221,0.4248,0.25759,0.31761,0.5,0.54018,2.25,3.3,3.25,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-20,Torino,Cagliari,1.4727,0.9996,0.48091,0.26255,0.25654,0.44908,0.48707,2.0,3.25,4.1,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-20,Venezia,Monza,1.5089,1.2795,0.42624,0.25152,0.32223,0.52778,0.56219,2.25,3.4,3.2,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-20,Genoa,Udinese,1.2799,1.0381,0.4195,0.27974,0.30076,0.40875,0.4663,2.3,3.1,3.5,B365-fixtures
+2026-12-18T15:26:12Z,M1 market-only (lambda),ITA-Serie A,2627,16,2026-12-20,Atalanta,Napoli,1.6827,1.7441,0.37463,0.22534,0.40003,0.6654,0.67182,2.55,3.75,2.55,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-18,Frosinone,Lazio,1.5733,2.108,0.27571,0.23632,0.48796,0.71139,0.70972,3.25,4.0,2.0,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-18,Lecce,Inter,0.8302,2.5966,0.08547,0.17308,0.74146,0.66538,0.53321,9.0,6.0,1.29,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-19,Sassuolo,Parma,1.6258,1.0482,0.48943,0.28478,0.22579,0.5,0.54047,1.9,3.6,4.1,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-19,Milan,Como,1.3992,1.3892,0.35643,0.29167,0.35189,0.52778,0.58458,2.55,3.5,2.7,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-19,Roma,Juventus,1.717,1.1696,0.48398,0.27407,0.24195,0.55092,0.58358,1.91,3.6,3.9,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-20,Fiorentina,Bologna,1.4531,1.221,0.40522,0.29675,0.29803,0.5,0.55976,2.25,3.3,3.25,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-20,Torino,Cagliari,1.4727,0.9996,0.46104,0.3023,0.23666,0.44908,0.50695,2.0,3.25,4.1,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-20,Venezia,Monza,1.5089,1.2795,0.40724,0.28953,0.30323,0.52778,0.58119,2.25,3.4,3.2,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-20,Genoa,Udinese,1.2799,1.0381,0.39857,0.3216,0.27983,0.40875,0.48723,2.3,3.1,3.5,B365-fixtures
+2026-12-18T15:26:12Z,"M1 market-only (lambda, rho=-0.16)",ITA-Serie A,2627,16,2026-12-20,Atalanta,Napoli,1.6827,1.7441,0.35938,0.25585,0.38477,0.6654,0.68708,2.55,3.75,2.55,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-18,Frosinone,Lazio,1.3241,1.8383,0.27674,0.22784,0.49542,0.61219,0.61719,3.25,4.0,2.0,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-18,Lecce,Inter,0.9793,2.4013,0.13656,0.17537,0.68807,0.65648,0.56784,9.0,6.0,1.29,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-19,Sassuolo,Parma,1.7813,1.0779,0.53847,0.23292,0.22861,0.54454,0.54859,1.9,3.6,4.1,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-19,Milan,Como,1.3443,1.5271,0.33505,0.24802,0.41693,0.54737,0.57871,2.55,3.5,2.7,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-19,Roma,Juventus,1.6655,1.2333,0.47507,0.24146,0.28346,0.55377,0.57467,1.91,3.6,3.9,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-20,Fiorentina,Bologna,1.4333,1.3524,0.39174,0.25332,0.35495,0.52714,0.56455,2.25,3.3,3.25,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-20,Torino,Cagliari,1.6015,1.0334,0.50574,0.24958,0.24468,0.49028,0.51433,2.0,3.25,4.1,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-20,Venezia,Monza,1.4945,1.1954,0.4411,0.25538,0.30352,0.50389,0.54093,2.25,3.4,3.2,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-20,Genoa,Udinese,1.3054,1.174,0.39607,0.27064,0.33328,0.45089,0.5036,2.3,3.1,3.5,B365-fixtures
+2026-12-18T15:26:32Z,"M4 AI libero (solo forma, senza quote)",ITA-Serie A,2627,16,2026-12-20,Atalanta,Napoli,1.4195,1.7965,0.30538,0.22938,0.46524,0.62342,0.6324,2.55,3.75,2.55,B365-fixtures
